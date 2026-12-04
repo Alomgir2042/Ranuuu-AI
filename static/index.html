@@ -2,7 +2,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Ranuuu AI</title>
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#1b1230">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
-<style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.0/lib/three-vrm.module.min.js"}}</script>
+<style>#av{width:min(340px,85vw);height:min(440px,52vh)}#chip{color:var(--glow);cursor:pointer;font-size:.9rem;min-height:1.2em}.att{cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--mut)}
 :root{--bg:#1b1230;--card:#271a45;--line:#3d2c66;--tx:#f1e9dc;--mut:#a99bc7;--glow:#7ee8d6;--warn:#ff9f8a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 "Hind Siliguri",system-ui,sans-serif}
 main{display:grid;gap:14px;padding:14px;max-width:1300px;margin:auto;min-height:100vh;grid-template-columns:300px 1fr 380px;grid-template-rows:auto}
@@ -39,20 +40,21 @@ details{margin-top:12px}label{display:block;margin:6px 0;color:var(--mut)}
  <label>ভয়েসের ভাষা <select id="lang"><option value="bn-BD">বাংলা</option><option value="en-US">English</option></select></label>
  <label><input type="checkbox" id="speak"> উত্তর পড়ে শোনাও</label>
  <label><input type="checkbox" id="search"> ওয়েব সার্চ</label>
+ <label><input type="checkbox" id="lite"> লাইট মোড (3D বন্ধ, রিলোড দিন)</label>
  <label>অ্যাক্সেস কোড <input id="code" type="password"></label></details></section>
 </div>
-<section class="stage"><div id="orb"></div><div id="state">প্রস্তুত</div>
+<section class="stage"><canvas id="av" hidden></canvas><div id="orb"></div><div id="state">প্রস্তুত</div>
 <button id="mic">কথা বলুন (` চেপে ধরুন)</button></section>
 <section><h2>কথোপকথন</h2><div id="log" aria-live="polite"></div>
-<form id="cf"><input id="ci" placeholder="এখানে লিখুন..." autocomplete="off"><button>পাঠান</button></form></section>
+<div id="chip"></div><form id="cf"><label class="att">ফাইল<input type="file" id="fi" hidden accept="image/*,.pdf,.txt,.md"></label><input id="ci" placeholder="এখানে লিখুন..." autocomplete="off"><button>পাঠান</button></form></section>
 </main><script>
 const $=s=>document.querySelector(s);
-const S=Object.assign({chat:[],mem:[],persona:'বন্ধু',lang:'bn-BD',code:'',speak:true,search:true},JSON.parse(localStorage.rn||'{}'));
+const S=Object.assign({chat:[],mem:[],persona:'বন্ধু',lang:'bn-BD',code:'',speak:true,search:true,lite:false},JSON.parse(localStorage.rn||'{}'));
 const save=()=>{try{localStorage.rn=JSON.stringify(S)}catch(e){}};
 const api=async(p,b)=>{const r=await fetch('/api/'+p,{method:'POST',headers:{'Content-Type':'application/json','x-access':S.code},body:JSON.stringify(b)});
  if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||('সার্ভার ত্রুটি '+r.status));return r.json()};
 let orb='';const L={'':'প্রস্তুত',listen:'শুনছি...',think:'ভাবছি...',speak:'বলছি...'};
-const setOrb=s=>{orb=s;$('#orb').className=s;$('#state').textContent=L[s]};
+const setOrb=s=>{orb=s;window.OS=s;$('#orb').className=s;$('#state').textContent=L[s]};
 function bubble(m){const d=document.createElement('div');d.className='m '+m.role;d.textContent=m.content;
  (m.sources||[]).forEach(s=>{const a=document.createElement('a');a.href=s.url;a.target='_blank';a.rel='noopener';a.textContent=s.title;d.append(a)});
  $('#log').append(d);$('#log').scrollTop=1e9}
@@ -60,7 +62,7 @@ function add(role,content,sources){const m={role,content,sources};if(role!=='err
 async function send(t){t=t.trim();if(!t)return;add('user',t);
  const mm=t.match(/^(মনে রাখো|remember)[:\s]+(.+)/i);if(mm){S.mem.push(mm[2]);save();mem()}
  setOrb('think');
- try{const d=await api('chat',{messages:S.chat.filter(m=>m.role!=='err').slice(-12).map(({role,content})=>({role:role==='ai'?'assistant':role,content})),memory:S.mem,persona:S.persona,search:S.search});
+ try{const d=await api('chat',{messages:S.chat.filter(m=>m.role!=='err').slice(-12).map(({role,content})=>({role:role==='ai'?'assistant':role,content})),memory:S.mem,persona:S.persona,search:S.search,attachment:ATT});ATT=null;chip();
   add('ai',d.reply,d.sources);say(d.reply)}catch(e){add('err','ত্রুটি: '+e.message);setOrb('')}}
 function say(t){if(!S.speak||!window.speechSynthesis){setOrb('');return}
  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.slice(0,600));u.lang=S.lang;
@@ -81,7 +83,39 @@ $('#brief').onclick=async()=>{const o=$('#bo');o.textContent='খুঁজছি
  try{const d=await api('brief',{memory:S.mem});o.textContent='';
   d.picks.forEach(p=>{const x=document.createElement('div');x.className='pick';const a=document.createElement('a');a.href=p.url;a.target='_blank';a.rel='noopener';a.textContent=p.title;x.append(a);o.append(x)});
   const s=document.createElement('p');s.textContent=d.summary;o.append(s)}catch(e){o.textContent='ত্রুটি: '+e.message}};
-[['persona','value'],['lang','value'],['code','value'],['speak','checked'],['search','checked']].forEach(([k,p])=>{const el=$('#'+k);el[p]=S[k];el.onchange=el.oninput=()=>{S[k]=el[p];save()}});
+[['persona','value'],['lang','value'],['code','value'],['speak','checked'],['search','checked'],['lite','checked']].forEach(([k,p])=>{const el=$('#'+k);el[p]=S[k];el.onchange=el.oninput=()=>{S[k]=el[p];save()}});
+let ATT=null;const chip=()=>{$('#chip').textContent=ATT?'সংযুক্ত: '+ATT.name+' (ক্লিক করে বাদ দিন)':''};
+$('#chip').onclick=()=>{ATT=null;chip()};
+const loadPdf=()=>window.pdfjsLib?0:new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+ s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok()};s.onerror=()=>no(new Error('PDF লাইব্রেরি লোড হয়নি'));document.head.append(s)});
+$('#fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{if(f.type.startsWith('image/')){const bm=await createImageBitmap(f),k=Math.min(1,1024/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+   c.width=bm.width*k;c.height=bm.height*k;c.getContext('2d').drawImage(bm,0,0,c.width,c.height);ATT={type:'image',name:f.name,data:c.toDataURL('image/jpeg',.8)}}
+  else if(f.name.toLowerCase().endsWith('.pdf')){await loadPdf();const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let t='';
+   for(let i=1;i<=Math.min(pdf.numPages,15);i++)t+=(await(await pdf.getPage(i)).getTextContent()).items.map(x=>x.str).join(' ')+'\n';
+   if(t.trim().length<20)throw new Error('এই PDF-এ লেখা নেই (স্ক্যান করা ছবি হতে পারে)');ATT={type:'text',name:f.name,data:t.slice(0,12000)}}
+  else ATT={type:'text',name:f.name,data:(await f.text()).slice(0,12000)};
+  chip()}catch(x){add('err','ফাইল ত্রুটি: '+x.message)}};
 S.chat.forEach(bubble);mem();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm';
+const S=JSON.parse(localStorage.rn||'{}');
+if(!S.lite){new GLTFLoader().register(p=>new VRMLoaderPlugin(p)).loadAsync('/avatar.vrm').then(g=>{
+ const vrm=g.userData.vrm;VRMUtils.rotateVRM0(vrm);const cv=document.getElementById('av');
+ const r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+ const w=cv.clientWidth||320,h=cv.clientHeight||420;r.setSize(w,h,false);
+ const cam=new THREE.PerspectiveCamera(30,w/h,.1,20);cam.position.set(0,1.4,1.6);cam.lookAt(0,1.35,0);
+ const sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,1.2));const dl=new THREE.DirectionalLight(0xffffff,1.5);dl.position.set(1,2,2);sc.add(dl,vrm.scene);
+ cv.hidden=false;document.getElementById('orb').hidden=true;const clk=new THREE.Clock();let nb=2;
+ (function loop(){requestAnimationFrame(loop);const dt=clk.getDelta(),t=clk.elapsedTime,em=vrm.expressionManager,hd=vrm.humanoid;
+  const sp=window.OS==='speak',ls=window.OS==='listen';
+  if(em){em.setValue('aa',sp?Math.abs(Math.sin(t*11))*.7:0);const b=t>nb&&t<nb+.15?1:0;if(t>nb+.15)nb=t+2+Math.random()*3;em.setValue('blink',b)}
+  const hn=hd.getNormalizedBoneNode('head'),sn=hd.getNormalizedBoneNode('spine');
+  if(hn)hn.rotation.z=ls?.12:Math.sin(t*.8)*.02;if(sn)sn.rotation.x=Math.sin(t*1.2)*.012;
+  vrm.update(dt);r.render(sc,cam)})();
+}).catch(()=>{})}
 </script></body></html>
