@@ -1,0 +1,87 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Ranuuu AI</title>
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#1b1230">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1b1230;--card:#271a45;--line:#3d2c66;--tx:#f1e9dc;--mut:#a99bc7;--glow:#7ee8d6;--warn:#ff9f8a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 "Hind Siliguri",system-ui,sans-serif}
+main{display:grid;gap:14px;padding:14px;max-width:1300px;margin:auto;min-height:100vh;grid-template-columns:300px 1fr 380px;grid-template-rows:auto}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+h2{font-size:1rem;margin:0 0 8px;font-weight:600}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:none;border:0}
+#orb{width:min(260px,60vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,var(--glow) 30%,#3a8f9e 65%,#271a45 100%);box-shadow:0 0 60px #7ee8d655;animation:br 5s ease-in-out infinite}
+#orb.listen{animation:pl 1s infinite;box-shadow:0 0 0 14px #7ee8d633,0 0 90px #7ee8d6}
+#orb.speak{animation:sp .45s ease-in-out infinite alternate}
+#orb.think{animation:th 1.6s linear infinite}
+@keyframes br{50%{transform:scale(1.04)}}@keyframes pl{50%{transform:scale(1.08)}}
+@keyframes sp{to{transform:scale(1.1)}}@keyframes th{to{filter:hue-rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#orb{animation:none!important}}
+#state{color:var(--mut)}
+button,select,input,textarea{font:inherit;color:var(--tx);background:#1b1230;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+button{cursor:pointer}button:hover{border-color:var(--glow)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--glow)}
+#mic{background:var(--glow);color:#1b1230;font-weight:600;padding:12px 26px;border:0}
+#log{height:52vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.m{padding:8px 12px;border-radius:12px;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:#3d2c66}.ai{background:#1b1230;border:1px solid var(--line)}.err{color:var(--warn)}
+.m a{display:block;color:var(--glow);font-size:.85rem}
+form{display:flex;gap:8px}form input{flex:1;min-width:0}
+li{display:flex;justify-content:space-between;gap:6px;margin:4px 0;color:var(--mut)}li button{padding:0 8px}
+ul{padding:0;list-style:none;margin:8px 0}.pick a{color:var(--glow)}.pick{margin:8px 0}
+details{margin-top:12px}label{display:block;margin:6px 0;color:var(--mut)}
+.left{display:flex;flex-direction:column;gap:14px;background:none;border:0;padding:0}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage{order:-1}#log{height:45vh}}
+</style></head><body><main>
+<div class="left">
+ <section><h2>আজকের তিনটি খবর</h2><button id="brief">খবর আনুন</button><div id="bo"></div></section>
+ <section><h2>স্মৃতি</h2><form id="mf"><input id="mi" placeholder="যা মনে রাখতে চান"><button>যোগ</button></form><ul id="ml"></ul>
+ <details><summary>সেটিংস</summary>
+ <label>ব্যক্তিত্ব <select id="persona"><option>বন্ধু</option><option>শিক্ষক</option><option>সহকারী</option></select></label>
+ <label>ভয়েসের ভাষা <select id="lang"><option value="bn-BD">বাংলা</option><option value="en-US">English</option></select></label>
+ <label><input type="checkbox" id="speak"> উত্তর পড়ে শোনাও</label>
+ <label><input type="checkbox" id="search"> ওয়েব সার্চ</label>
+ <label>অ্যাক্সেস কোড <input id="code" type="password"></label></details></section>
+</div>
+<section class="stage"><div id="orb"></div><div id="state">প্রস্তুত</div>
+<button id="mic">কথা বলুন (` চেপে ধরুন)</button></section>
+<section><h2>কথোপকথন</h2><div id="log" aria-live="polite"></div>
+<form id="cf"><input id="ci" placeholder="এখানে লিখুন..." autocomplete="off"><button>পাঠান</button></form></section>
+</main><script>
+const $=s=>document.querySelector(s);
+const S=Object.assign({chat:[],mem:[],persona:'বন্ধু',lang:'bn-BD',code:'',speak:true,search:true},JSON.parse(localStorage.rn||'{}'));
+const save=()=>{try{localStorage.rn=JSON.stringify(S)}catch(e){}};
+const api=async(p,b)=>{const r=await fetch('/api/'+p,{method:'POST',headers:{'Content-Type':'application/json','x-access':S.code},body:JSON.stringify(b)});
+ if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||('সার্ভার ত্রুটি '+r.status));return r.json()};
+let orb='';const L={'':'প্রস্তুত',listen:'শুনছি...',think:'ভাবছি...',speak:'বলছি...'};
+const setOrb=s=>{orb=s;$('#orb').className=s;$('#state').textContent=L[s]};
+function bubble(m){const d=document.createElement('div');d.className='m '+m.role;d.textContent=m.content;
+ (m.sources||[]).forEach(s=>{const a=document.createElement('a');a.href=s.url;a.target='_blank';a.rel='noopener';a.textContent=s.title;d.append(a)});
+ $('#log').append(d);$('#log').scrollTop=1e9}
+function add(role,content,sources){const m={role,content,sources};if(role!=='err'){S.chat.push(m);S.chat=S.chat.slice(-60);save()}bubble(m)}
+async function send(t){t=t.trim();if(!t)return;add('user',t);
+ const mm=t.match(/^(মনে রাখো|remember)[:\s]+(.+)/i);if(mm){S.mem.push(mm[2]);save();mem()}
+ setOrb('think');
+ try{const d=await api('chat',{messages:S.chat.filter(m=>m.role!=='err').slice(-12).map(({role,content})=>({role:role==='ai'?'assistant':role,content})),memory:S.mem,persona:S.persona,search:S.search});
+  add('ai',d.reply,d.sources);say(d.reply)}catch(e){add('err','ত্রুটি: '+e.message);setOrb('')}}
+function say(t){if(!S.speak||!window.speechSynthesis){setOrb('');return}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.slice(0,600));u.lang=S.lang;
+ u.onstart=()=>setOrb('speak');u.onend=u.onerror=()=>setOrb('');speechSynthesis.speak(u)}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec;
+function mic(){if(!SR){add('err','এই ব্রাউজারে ভয়েস ইনপুট চলে না। Chrome ব্যবহার করুন।');return}
+ if(rec){rec.stop();return}speechSynthesis.cancel();rec=new SR();rec.lang=S.lang;
+ rec.onresult=e=>send(e.results[0][0].transcript);rec.onerror=e=>add('err','মাইক ত্রুটি: '+e.error);
+ rec.onend=()=>{rec=null;if(orb==='listen')setOrb('')};setOrb('listen');rec.start()}
+$('#mic').onclick=mic;
+addEventListener('keydown',e=>{if(e.key==='`'&&!e.repeat&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();if(!rec)mic()}});
+addEventListener('keyup',e=>{if(e.key==='`'&&rec)rec.stop()});
+$('#cf').onsubmit=e=>{e.preventDefault();const v=$('#ci').value;$('#ci').value='';send(v)};
+function mem(){const ul=$('#ml');ul.textContent='';S.mem.forEach((t,i)=>{const li=document.createElement('li');const s=document.createElement('span');s.textContent=t;
+ const b=document.createElement('button');b.textContent='×';b.setAttribute('aria-label','মুছুন');b.onclick=()=>{S.mem.splice(i,1);save();mem()};li.append(s,b);ul.append(li)})}
+$('#mf').onsubmit=e=>{e.preventDefault();const v=$('#mi').value.trim();if(v){S.mem.push(v);save();mem();$('#mi').value=''}};
+$('#brief').onclick=async()=>{const o=$('#bo');o.textContent='খুঁজছি...';
+ try{const d=await api('brief',{memory:S.mem});o.textContent='';
+  d.picks.forEach(p=>{const x=document.createElement('div');x.className='pick';const a=document.createElement('a');a.href=p.url;a.target='_blank';a.rel='noopener';a.textContent=p.title;x.append(a);o.append(x)});
+  const s=document.createElement('p');s.textContent=d.summary;o.append(s)}catch(e){o.textContent='ত্রুটি: '+e.message}};
+[['persona','value'],['lang','value'],['code','value'],['speak','checked'],['search','checked']].forEach(([k,p])=>{const el=$('#'+k);el[p]=S[k];el.onchange=el.oninput=()=>{S[k]=el[p];save()}});
+S.chat.forEach(bubble);mem();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script></body></html>
