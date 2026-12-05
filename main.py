@@ -29,7 +29,8 @@ class Brief(BaseModel):
 
 def auth(x):
     if CODE and x != CODE: raise HTTPException(401, "অ্যাক্সেস কোড ভুল (সেটিংসে দিন)")
-    if not (BASE and KEY and MODEL): raise HTTPException(500, ".env ফাইলে LLM সেটিং নেই")
+    miss = [n for n, v in (("LLM_BASE_URL", BASE), ("LLM_API_KEY", KEY), ("LLM_MODEL", MODEL)) if not v]
+    if miss: raise HTTPException(500, "সার্ভার এই মানগুলো পায়নি: " + ", ".join(miss))
 
 def web(q, n=4):
     try:
