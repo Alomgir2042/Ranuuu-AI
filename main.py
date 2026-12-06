@@ -23,6 +23,8 @@ class Chat(BaseModel):
     persona: str = "বন্ধু"
     search: bool = True
     attachment: dict | None = None
+    name: str = "Ranuuu"
+    gender: str = "female"
 
 class Brief(BaseModel):
     memory: list[str] = []
@@ -50,7 +52,8 @@ async def llm(msgs, model=None):
 @app.post("/api/chat")
 async def chat(b: Chat, req: Request, x_access: str = Header("")):
     rate(req); auth(x_access)
-    sys = PERSONAS.get(b.persona, PERSONAS["বন্ধু"]) + " ব্যবহারকারী যে ভাষায় লেখে সেই ভাষায় (বাংলা/ইংরেজি) উত্তর দাও।"
+    nm = b.name if b.name in ("Ranuuu", "Aluuuu") else "Ranuuu"
+    sys = PERSONAS.get(b.persona, PERSONAS["বন্ধু"]).replace("Ranuuu", nm) + (" তুমি একজন পুরুষ চরিত্র।" if b.gender == "male" else " তুমি একজন নারী চরিত্র।") + " এটা কথোপকথন, তাই উত্তর ছোট রাখো (২-৩ বাক্য)।" + " ব্যবহারকারী যে ভাষায় লেখে সেই ভাষায় (বাংলা/ইংরেজি) উত্তর দাও।"
     if b.memory: sys += "\nব্যবহারকারী সম্পর্কে যা জানো:\n- " + "\n- ".join(b.memory[:30])
     src = []
     if b.search and b.messages:
