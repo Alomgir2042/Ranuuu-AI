@@ -1,7 +1,9 @@
 """AI সেবার সাথে যোগাযোগ (শুধু Python-এর নিজস্ব urllib, বাড়তি প্যাকেজ লাগে না)।
 এই ফাংশনগুলো ব্লকিং; async কোড থেকে asyncio.to_thread দিয়ে ডাকা হয়।"""
-import json, time, urllib.request, urllib.error
+import json, logging, time, urllib.request, urllib.error
 import config
+
+log = logging.getLogger("ranuuu")
 
 class LLMError(Exception):
     def __init__(self, status, detail=""):
@@ -10,6 +12,9 @@ class LLMError(Exception):
 
     def user_message(self):
         s = self.status
+        d = (self.detail or "").lower()
+        if s == 429 and "insufficient_quota" in d:
+            return "AI সেবার ক্রেডিট/কোটা শেষ বা নেই (insufficient_quota)। OpenAI-তে Billing থেকে ক্রেডিট যোগ করুন, অথবা সেবার ড্যাশবোর্ডে কোটা দেখুন।"
         if s == 429: return "AI সেবার সীমা (429) শেষ। কিছুক্ষণ পরে আবার চেষ্টা করুন, অথবা Render-এ অন্য মডেল/কী দিন।"
         if s in (401, 403): return "AI সেবা API কী গ্রহণ করছে না (%d)। LLM_API_KEY ঠিক আছে কিনা দেখুন।" % s
         if s == 404: return "AI সেবা মডেল বা ঠিকানা পায়নি (404)। LLM_MODEL ও LLM_BASE_URL দেখুন।"
@@ -30,6 +35,7 @@ def post_json(url, headers, payload, timeout=60, retries=2):
             try: body = e.read().decode("utf-8", "replace")[:500]
             except Exception: pass
             last = LLMError(e.code, body)
+            log.warning("AI সেবার উত্তর %s: %s", e.code, body[:300])
             if e.code in (429, 500, 502, 503, 504) and attempt < retries:
                 try: wait = min(float(e.headers.get("Retry-After", "")), 4.0)
                 except Exception: wait = 0.8 * (2 ** attempt)
