@@ -18,6 +18,7 @@ class LLMError(Exception):
         if s == 429: return "AI সেবার সীমা (429) শেষ। কিছুক্ষণ পরে আবার চেষ্টা করুন, অথবা Render-এ অন্য মডেল/কী দিন।"
         if s in (401, 403): return "AI সেবা API কী গ্রহণ করছে না (%d)। LLM_API_KEY ঠিক আছে কিনা দেখুন।" % s
         if s == 404: return "AI সেবা মডেল বা ঠিকানা পায়নি (404)। LLM_MODEL ও LLM_BASE_URL দেখুন।"
+        if s == 502 and d == "empty": return "AI সেবা খালি উত্তর দিয়েছে। আবার চেষ্টা করুন।"
         if s == 0: return "AI সেবার সাথে যোগাযোগ করা যায়নি। কিছুক্ষণ পরে চেষ্টা করুন।"
         return "AI সেবা ত্রুটি %d" % s
 
@@ -51,23 +52,108 @@ def post_json(url, headers, payload, timeout=60, retries=2):
             raise LLMError(502, "invalid json")
     raise last or LLMError(0)
 
-def configured():
-    return all((config.BASE, config.KEY, config.MODEL))
+def get_json(url, headers, timeout=20):
+    req = urllib.request.Request(url, headers={"User-Agent": "ranuuu-ai/" + config.VERSION, **headers})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        body = ""
+        try: body = e.read().decode("utf-8", "replace")[:500]
+        except Exception: pass
+        raise LLMError(e.code, body)
+    except (urllib.error.URLError, TimeoutError, OSError):
+        raise LLMError(0)
+    except ValueError:
+        raise LLMError(502, "invalid json")
+
+# ---- শুধু API কী দিলেই চলার ব্যবস্থা: কী দেখে সেবা চেনা, আর চালু মডেল নিজে খুঁজে নেওয়া ----
+PREFIX = [("sk-or-", "https://openrouter.ai/api/v1"), ("gsk_", "https://api.groq.com/openai/v1"),
+          ("AIza", "https://generativelanguage.googleapis.com/v1beta/openai"), ("sk-", "https://api.openai.com/v1")]
+PREFER = {"groq": ["openai/gpt-oss-120b", "qwen/qwen3.6-27b", "openai/gpt-oss-20b"],
+          "openai": ["gpt-6-luna", "gpt-6.1-terra", "gpt-5.4-nano", "gpt-5.4-mini"],
+          "gemini": ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"]}
+BAD = ("embed", "whisper", "tts", "audio", "realtime", "transcribe", "image", "moderation", "guard", "safeguard",
+       "rerank", "compound", "orpheus", "playai", "dall", "search", "instruct-0")
+HINT = ("flash-lite", "nano", "luna", "mini", "instant", "small", "flash", "8b", "20b")
+_auto = {"model": None, "key": None}
+
+def base_url():
+    if config.BASE: return config.BASE
+    for pre, url in PREFIX:
+        if (config.KEY or "").startswith(pre): return url
+    return ""
+
+def provider(base):
+    b = base.lower()
+    for n, h in (("groq", "groq.com"), ("openai", "api.openai.com"), ("gemini", "googleapis.com"), ("openrouter", "openrouter.ai")):
+        if h in b: return n
+    return "other"
+
+def pick_model(base, ids):
+    ids = [i[7:] if i.startswith("models/") else i for i in ids if isinstance(i, str)]
+    good = [i for i in ids if not any(x in i.lower() for x in BAD)]
+    p = provider(base)
+    for want in PREFER.get(p, []):
+        if want in good: return want
+    if p == "openrouter":
+        free = [i for i in good if i.endswith(":free")]
+        if free: return free[0]
+    for h in HINT:
+        for i in good:
+            if h in i.lower(): return i
+    return good[0] if good else None
+
+def _discover():
+    base = base_url()
+    j = get_json(base + "/models", {"Authorization": "Bearer " + config.KEY})
+    m = pick_model(base, [x.get("id", "") for x in j.get("data", []) if isinstance(x, dict)])
+    if not m: raise LLMError(404, "no usable model")
+    _auto.update(model=m, key=(base, config.KEY))
+    log.warning("স্বয়ংক্রিয়ভাবে মডেল বেছে নেওয়া হলো: %s", m)
+    return m
+
+def model_for(model=None):
+    if model: return model
+    if _auto["model"] and _auto["key"] == (base_url(), config.KEY): return _auto["model"]
+    if config.MODEL: return config.MODEL
+    return _discover()
 
 def missing():
-    return [n for n, v in (("LLM_BASE_URL", config.BASE), ("LLM_API_KEY", config.KEY), ("LLM_MODEL", config.MODEL)) if not v]
+    out = []
+    if not config.KEY: out.append("LLM_API_KEY")
+    if not base_url(): out.append("LLM_BASE_URL")
+    return out
 
-def chat(msgs, model=None):
-    j = post_json(config.BASE + "/chat/completions", {"Authorization": "Bearer " + config.KEY},
-                  {"model": model or config.MODEL, "messages": msgs})
+def configured():
+    return not missing()
+
+def _chat(msgs, model):
+    j = post_json(base_url() + "/chat/completions", {"Authorization": "Bearer " + config.KEY},
+                  {"model": model, "messages": msgs})
     try:
-        return j["choices"][0]["message"]["content"] or ""
+        text = j["choices"][0]["message"]["content"] or ""
     except Exception:
         raise LLMError(502, "unexpected response")
+    if not text.strip(): raise LLMError(502, "empty")
+    return text
+
+def chat(msgs, model=None):
+    first = model_for(model)
+    try:
+        return _chat(msgs, first)
+    except LLMError as e:
+        bad_model = e.status == 404 or (e.status == 400 and "model" in (e.detail or "").lower())
+        if model or not bad_model: raise
+        log.warning("মডেল '%s' চলছে না (%s), নতুন মডেল খোঁজা হচ্ছে", first, e.status)
+        _auto["model"] = None
+        alt = _discover()
+        if alt == first: raise
+        return _chat(msgs, alt)
 
 def embed(texts):
     """টেক্সটের তালিকা -> ভেক্টরের তালিকা। EMBED_MODEL সেট না থাকলে ডাকা হয় না।"""
-    j = post_json(config.EMBED_BASE + "/embeddings", {"Authorization": "Bearer " + config.EMBED_KEY},
+    j = post_json((config.EMBED_BASE or base_url()) + "/embeddings", {"Authorization": "Bearer " + config.EMBED_KEY},
                   {"model": config.EMBED_MODEL, "input": texts})
     try:
         data = sorted(j["data"], key=lambda d: d.get("index", 0))
