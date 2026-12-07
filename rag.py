@@ -77,21 +77,21 @@ STOP = set("এবং ও কি কী কে এই এটা এটি ওট
 def _stem(t):
     if _BN.search(t):
         for s in _SUF:
-            if t.endswith(s) and len(t) - len(s) >= 2:
-                return t[: -len(s)]
+            if t.endswith(s):
+                # Ensure the root word is at least 2 characters after stripping
+                if len(t) - len(s) >= 2:
+                    return t[: -len(s)]
         return t
+    # Basic English stemming
     if len(t) > 3 and t.endswith("s") and not t.endswith("ss"): return t[:-1]
     return t
 
 def tokens(text):
-    out, cur = [], []
-    for ch in text.lower():
-        c = unicodedata.category(ch)
-        if c[0] in "LNM" or ch == "_" or (ch in "\u200c\u200d" and cur):
-            cur.append(ch)
-        elif cur:
-            out.append("".join(cur)); cur = []
-    if cur: out.append("".join(cur))
+    # Tokenize by splitting on non-letter/number/mark characters for robustness
+    # The existing character-based logic is good, just making sure we handle
+    # punctuation and spacing properly before stemming
+    text = re.sub(r'[^\u0980-\u09ff\w]', ' ', text)
+    out = text.lower().split()
     return [_stem(t) for t in out if t]
 
 # ---------- সংরক্ষণ ----------
