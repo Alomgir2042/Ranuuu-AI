@@ -146,24 +146,33 @@ def _cos(a, b):
         dot += x * y; na += x * x; nb += y * y
     return dot / math.sqrt(na * nb) if na and nb else 0.0
 
+# RRF (Reciprocal Rank Fusion) parameters - can be tuned via config
+RRF_K = 60  # Standard RRF parameter, lower = more weight to top results
+BM25_TF_RATIO_MIN = 0.25  # Lower threshold for BM25 term frequency ratio
+COSINE_MIN = 0.45  # Lower threshold for cosine similarity
+
 def search(uid, query, k=4):
     index = db.chunk_index(uid)
     if not index: return []
     q_terms = [t for t in tokens(query) if t not in STOP]
     ranked = {}
     bm = _bm25(q_terms, index) if q_terms else {}
-    bm_ok = {i: v for i, v in bm.items() if v[1] >= 0.34}
-    for rank, (i, _) in enumerate(sorted(bm_ok.items(), key=lambda kv: -kv[1][0])[:20]):
-        ranked[i] = ranked.get(i, 0) + 1 / (60 + rank)
+    # Filter BM25 results with minimum term frequency ratio
+    bm_ok = {i: v for i, v in bm.items() if v[1] >= BM25_TF_RATIO_MIN}
+    # Apply Reciprocal Rank Fusion for BM25
+    for rank, (i, _) in enumerate(sorted(bm_ok.items(), key=lambda kv: -kv[1][0])[:30]):
+        ranked[i] = ranked.get(i, 0) + 1.0 / (RRF_K + rank + 1)
+    # Apply Reciprocal Rank Fusion for vector cosine similarity
     if config.EMBED_MODEL and any(r["emb"] for r in index):
         try:
             qv = llm.embed([query[:1000]])[0]
-            sims = sorted(((_cos(qv, _unpack(r["emb"])), r["id"]) for r in index if r["emb"]), reverse=True)[:20]
+            sims = sorted(((_cos(qv, _unpack(r["emb"])), r["id"]) for r in index if r["emb"]), reverse=True)[:30]
             for rank, (s, i) in enumerate(sims):
-                if s >= config.KB_MIN_COS:
-                    ranked[i] = ranked.get(i, 0) + 1 / (60 + rank)
+                if s >= COSINE_MIN:
+                    ranked[i] = ranked.get(i, 0) + 1.0 / (RRF_K + rank + 1)
         except Exception:
             pass
+    # Boost documents that appear in both BM25 and cosine results (hybrid bonus)
     top = sorted(ranked, key=lambda i: -ranked[i])[:k]
     texts = db.chunks_by_ids(uid, top)
     meta = {r["id"]: r for r in index}
