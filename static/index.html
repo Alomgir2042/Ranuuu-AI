@@ -35,6 +35,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr) 
 #world{overflow:auto;display:flex;flex-direction:column}
 #globewrap{position:relative;margin:2px -6px 4px}
 #globe{width:100%;height:290px;display:block}
+#globewrap::before{content:none}.noglobe #globewrap::before{content:"";position:absolute;left:50%;top:50%;width:210px;height:210px;margin:-105px 0 0 -105px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a76ad,#0b2a52 55%,#030917);box-shadow:0 0 50px rgba(var(--glow),.35),inset -30px -20px 50px rgba(0,0,0,.6);animation:spin 18s linear infinite}@keyframes spin{to{filter:hue-rotate(40deg)}}
 .card{display:flex;gap:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:.86rem;transition:border-color .2s,transform .2s}
 .card:hover{border-color:var(--line2);transform:translateY(-1px)}
 .card .n{color:var(--a);font:600 12px "Space Grotesk";padding-top:3px}.card a{color:var(--tx);text-decoration:none}.card a:hover{color:var(--a)}
@@ -162,6 +163,7 @@ ul{list-style:none;padding:0;margin:8px 0}li{display:flex;justify-content:space-
 const $=s=>document.querySelector(s),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const S=Object.assign({persona:'প্রিয়',lang:'bn-BD',speak:true,search:true,lite:false,bf:null,gender:'female',cid:{},manualOff:false,vf:'',vm:'',rt:false,barge:true,cloud:true,mem:[],migrated:0},JSON.parse(localStorage.rn||'{}'));delete S.chat;delete S.cs;delete S.code;let ME=null,CFG={},MEM=[],PRE='',SAYH=null,BR=null,RT=null;
 const save=()=>{try{localStorage.rn=JSON.stringify(S)}catch(e){}};
+if(!S.v3){S.v3=1;S.lang='bn-BD';S.lite=false;S.persona='প্রিয়';S.search=false;S.cloud=true;save()}
 const api=async(p,b,m)=>{const o={method:m||(b===undefined?'GET':'POST'),headers:{'x-rn':'1'},credentials:'same-origin'};if(b!==undefined){o.headers['Content-Type']='application/json';o.body=JSON.stringify(b)}
  const r=await fetch('/api/'+p,o),j=await r.json().catch(()=>({}));if(r.status===401&&!/^(me|config|auth\/)/.test(p))showAuth();
  if(!r.ok)throw new Error(j.detail||('সার্ভার ত্রুটি '+r.status));return j};
@@ -257,8 +259,9 @@ const POLY=[[[-168,66],[-140,70],[-95,72],[-80,73],[-62,60],[-55,50],[-67,44],[-
 const inP=(x,y,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[d,e]=p[j];if((b>y)!=(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
 const LAND=[];for(let la=-60;la<=82;la+=2)for(let lo=-180;lo<180;lo+=2/Math.max(.35,Math.cos(la*Math.PI/180)))if(POLY.some(p=>inP(lo,la,p)))LAND.push([lo*Math.PI/180,la*Math.PI/180]);
 const gc=$('#globe'),gx=gc.getContext('2d'),D=devicePixelRatio;let GW,GH,rot=-1.4;
-const gsize=()=>{GW=gc.width=gc.clientWidth*D;GH=gc.height=gc.clientHeight*D};gsize();
-function globe(t){requestAnimationFrame(globe);if(S.lite||document.hidden)return;
+const gsize=()=>{GW=gc.width=Math.round(gc.clientWidth*D);GH=gc.height=Math.round(gc.clientHeight*D)};gsize();
+function globe(t){requestAnimationFrame(globe);if(S.lite||document.hidden)return;try{globe0(t);document.body.classList.remove('noglobe')}catch(e){document.body.classList.add('noglobe');if(!window._ge){window._ge=1;console.error(e)}}}
+function globe0(t){if(Math.round(gc.clientWidth*D)!==GW||Math.round(gc.clientHeight*D)!==GH)gsize();if(!GW||!GH)throw new Error('globe size 0');
   const R=Math.min(GW,GH)*.42,cx=GW/2,cy=GH/2,tl=.38,rgb=TH.g;gx.clearRect(0,0,GW,GH);
   /* তারা */
   for(const s of STARS){gx.fillStyle=`rgba(255,255,255,${.25+.5*Math.abs(Math.sin(t/900+s[2]*20))*s[2]})`;gx.fillRect(s[0]*GW,s[1]*GH,s[2]*1.6*D,s[2]*1.6*D)}

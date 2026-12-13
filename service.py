@@ -246,7 +246,7 @@ def _user_blocks(memories, rules):
     return s
 
 def _lang_rule(body):
-    if str(body.get("lang", "bn")).startswith("bn"):
+    if str(body.get("lang", "bn")).startswith("bn") or body.get("persona", "প্রিয়") == "প্রিয়":
         return ("সবসময় বাংলা অক্ষরে (বাংলা লিপিতে) বাংলায় উত্তর দাও। ব্যবহারকারী ইংরেজি বা রোমান হরফে (যেমন 'ki koro') লিখলেও উত্তর বাংলা লিপিতেই দেবে, "
                 "ইংরেজিতে নয়। ইংরেজি শব্দ শুধু দরকার হলে সামান্য ব্যবহার করবে।")
     return "ব্যবহারকারী যে ভাষায় লেখে সেই ভাষায় উত্তর দাও।"
