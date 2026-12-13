@@ -5,3 +5,4 @@ ddgs
 pypdf
 python-docx
 edge-tts
+gTTS

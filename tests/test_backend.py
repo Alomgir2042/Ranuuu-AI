@@ -330,7 +330,18 @@ class TestTTS(Base):
                     raise OSError("blocked")
                     yield
             fake.Communicate = Bad
+            g = types.ModuleType("gtts")
+            class G:
+                def __init__(self, text, lang, slow=False): used["g"] = lang
+                def write_to_fp(self, f): f.write(b"GTTSMP3")
+            g.gTTS = G; sys.modules["gtts"] = g
+            st, r = c.post("/tts", {"text": "হাই", "lang": "bn-BD"})            # edge ব্যর্থ -> gTTS
+            self.assertEqual(st, 200); self.assertEqual(base64.b64decode(r["audio"]), b"GTTSMP3"); self.assertEqual(used["g"], "bn")
+            class GBad(G):
+                def write_to_fp(self, f): raise OSError("blocked")
+            g.gTTS = GBad
             self.assertEqual(c.post("/tts", {"text": "হাই"})[0], 502)
+            sys.modules.pop("gtts", None)
         finally:
             sys.modules.pop("edge_tts", None)
         self.assertEqual(Client("7.7.7.7").post("/tts", {"text": "হাই"})[0], 401)

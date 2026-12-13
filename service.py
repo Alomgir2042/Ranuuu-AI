@@ -1,5 +1,5 @@
 """ব্যবসায়িক যুক্তি। এখানে FastAPI-র কিছু নেই, তাই সরাসরি পরীক্ষা করা যায়।"""
-import asyncio, base64, binascii, hashlib, json, logging, re
+import asyncio, base64, binascii, hashlib, io, json, logging, re
 import config, db, llm, rag, security
 
 log = logging.getLogger("ranuuu")
@@ -444,19 +444,27 @@ async def tts(ctx):
     if not text: raise ApiError(400, "খালি টেক্সট")
     lang = "bn" if str(ctx.body.get("lang", "bn")).startswith("bn") else "en"
     voice = TTS_VOICES[(lang, "male" if ctx.body.get("gender") == "male" else "female")]
+    audio, used = b"", ""
     try:
         import edge_tts
-    except ImportError:
-        raise ApiError(501, "সার্ভারে edge-tts নেই (requirements.txt থেকে ইনস্টল করুন)")
-    async def run():
-        out = []
-        async for c in edge_tts.Communicate(text, voice).stream():
-            if c.get("type") == "audio": out.append(c["data"])
-        return b"".join(out)
-    try:
-        audio = await asyncio.wait_for(run(), 25)
+        async def run():
+            out = []
+            async for c in edge_tts.Communicate(text, voice).stream():
+                if c.get("type") == "audio": out.append(c["data"])
+            return b"".join(out)
+        audio = await asyncio.wait_for(run(), 20)
+        used = voice
     except Exception:
-        log.warning("tts failed", exc_info=True)
-        raise ApiError(502, "কণ্ঠ সেবা এখন পাওয়া যাচ্ছে না")
+        log.warning("edge-tts ব্যর্থ, gTTS চেষ্টা হচ্ছে", exc_info=True)
+    if not audio:                      # দ্বিতীয় উৎস: Google-এর বাংলা কণ্ঠ (gTTS)
+        def g():
+            from gtts import gTTS
+            buf = io.BytesIO(); gTTS(text=text, lang=lang, slow=False).write_to_fp(buf); return buf.getvalue()
+        try:
+            audio = await asyncio.wait_for(asyncio.to_thread(g), 20)
+            used = "gtts-" + lang
+        except Exception:
+            log.warning("gTTS-ও ব্যর্থ", exc_info=True)
+            raise ApiError(502, "কণ্ঠ সেবা এখন পাওয়া যাচ্ছে না (সার্ভার Microsoft/Google-এর TTS-এ পৌঁছাতে পারেনি)")
     if not audio: raise ApiError(502, "কণ্ঠ সেবা খালি উত্তর দিয়েছে")
-    return {"audio": base64.b64encode(audio).decode(), "voice": voice}
+    return {"audio": base64.b64encode(audio).decode(), "voice": used}
