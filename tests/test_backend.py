@@ -305,3 +305,32 @@ class TestManage(Base):
         self.assertEqual(Client("1.2.3.4").post("/auth/login", {"username": "forgot1", "password": "brandnew99"})[0], 200)
         self.assertEqual(Client("1.2.3.5").post("/auth/login", {"username": "forgot1", "password": "oldpass123"})[0], 401)
         self.assertEqual(manage.main(["reset-password", "nobody"]), 1)
+
+class TestTTS(Base):
+    def test_tts_bangla_voice_and_fallback_error(self):
+        import types
+        used = {}
+        class Fake:
+            def __init__(self, text, voice): used["voice"], used["text"] = voice, text
+            async def stream(self):
+                yield {"type": "WordBoundary"}
+                yield {"type": "audio", "data": b"ID3abc"}
+        fake = types.SimpleNamespace(Communicate=Fake)
+        sys.modules["edge_tts"] = fake
+        try:
+            c = self.user("tts1")
+            st, r = c.post("/tts", {"text": "**হ্যালো** জান 😊", "gender": "female", "lang": "bn-BD"})
+            self.assertEqual(st, 200); self.assertEqual(base64.b64decode(r["audio"]), b"ID3abc")
+            self.assertEqual(used["voice"], "bn-BD-NabanitaNeural"); self.assertEqual(used["text"], "হ্যালো জান")
+            c.post("/tts", {"text": "হাই", "gender": "male", "lang": "bn-BD"})
+            self.assertEqual(used["voice"], "bn-BD-PradeepNeural")
+            self.assertEqual(c.post("/tts", {"text": "  "})[0], 400)
+            class Bad(Fake):
+                async def stream(self):
+                    raise OSError("blocked")
+                    yield
+            fake.Communicate = Bad
+            self.assertEqual(c.post("/tts", {"text": "হাই"})[0], 502)
+        finally:
+            sys.modules.pop("edge_tts", None)
+        self.assertEqual(Client("7.7.7.7").post("/tts", {"text": "হাই"})[0], 401)

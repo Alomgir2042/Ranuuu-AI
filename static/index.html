@@ -136,10 +136,10 @@ ul{list-style:none;padding:0;margin:8px 0}li{display:flex;justify-content:space-
 <form id="kbr"><input id="kbt" placeholder="শিরোনাম (যেমন: আমার নিয়ম)" maxlength="80"><textarea id="kbx" rows="3" maxlength="2000" placeholder="যা শেখাতে চান, যেমন: আমাকে সবসময় আপনি বলবে"></textarea><button>নিয়ম হিসেবে শেখান</button></form>
 <div id="kbs" class="mut" role="status"></div><ul id="kbl"></ul></div>
  <div data-k="skill"><h2>দক্ষতা</h2><label><input type="checkbox" id="search"> ওয়েব সার্চ ও source লিংক</label><label><input type="checkbox" id="speak"> উত্তর পড়ে শোনানো</label></div>
- <div data-k="per"><h2>ব্যক্তিত্ব</h2><select id="persona"><option>বন্ধু</option><option>শিক্ষক</option><option>সহকারী</option></select></div>
+ <div data-k="per"><h2>ব্যক্তিত্ব</h2><select id="persona"><option>প্রিয়</option><option>বন্ধু</option><option>শিক্ষক</option><option>সহকারী</option></select></div>
  <div data-k="ctl"><h2>নিয়ন্ত্রণ</h2><label>ভয়েসের ভাষা <select id="lang"><option value="bn-BD">বাংলা</option><option value="en-US">English</option></select></label>
  <label>ভয়েস <select id="vsel"></select></label>
- <label><input type="checkbox" id="rt"> রিয়েলটাইম ভয়েস (OpenAI, সার্ভারে কী লাগে)</label><label><input type="checkbox" id="barge"> কথা বলার সময় ব্যবহারকারী বললে থামো (ব্রাউজার ভয়েস)</label><label><input type="checkbox" id="lite"> লাইট মোড (পৃথিবী বন্ধ)</label>
+ <label><input type="checkbox" id="rt"> রিয়েলটাইম ভয়েস (OpenAI, সার্ভারে কী লাগে)</label><label><input type="checkbox" id="barge"> কথা বলার সময় ব্যবহারকারী বললে থামো (ব্রাউজার ভয়েস)</label><label><input type="checkbox" id="cloud"> সার্ভারের বাংলা কণ্ঠ (Nabanita / Pradeep), বেশি স্বাভাবিক</label><label><input type="checkbox" id="lite"> লাইট মোড (পৃথিবী বন্ধ)</label>
 <div class="acc"><span>অ্যাকাউন্ট: <b id="acc-user"></b></span><button id="logout">লগআউট</button></div><div class="acc"><button id="expb">ডেটা ডাউনলোড</button><button id="delacc">অ্যাকাউন্ট মুছুন</button></div></div>
 </div></div>
 <section class="p hud" id="dash"><div class="hd" style="margin-bottom:8px"><h2>কী জানতে চান?</h2><span class="mut">একটিতে চাপুন বা মাইকে বলুন</span></div>
@@ -160,7 +160,7 @@ ul{list-style:none;padding:0;margin:8px 0}li{display:flex;justify-content:space-
 <div id="au-err" class="err" role="alert"></div><button id="au-go" class="go">লগইন</button></form></div>
 <script>
 const $=s=>document.querySelector(s),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const S=Object.assign({persona:'বন্ধু',lang:'bn-BD',speak:true,search:true,lite:false,bf:null,gender:'female',cid:{},manualOff:false,vf:'',vm:'',rt:false,barge:true,mem:[],migrated:0},JSON.parse(localStorage.rn||'{}'));delete S.chat;delete S.cs;delete S.code;let ME=null,CFG={},MEM=[],PRE='',SAYH=null,BR=null,RT=null;
+const S=Object.assign({persona:'প্রিয়',lang:'bn-BD',speak:true,search:true,lite:false,bf:null,gender:'female',cid:{},manualOff:false,vf:'',vm:'',rt:false,barge:true,cloud:true,mem:[],migrated:0},JSON.parse(localStorage.rn||'{}'));delete S.chat;delete S.cs;delete S.code;let ME=null,CFG={},MEM=[],PRE='',SAYH=null,BR=null,RT=null;
 const save=()=>{try{localStorage.rn=JSON.stringify(S)}catch(e){}};
 const api=async(p,b,m)=>{const o={method:m||(b===undefined?'GET':'POST'),headers:{'x-rn':'1'},credentials:'same-origin'};if(b!==undefined){o.headers['Content-Type']='application/json';o.body=JSON.stringify(b)}
  const r=await fetch('/api/'+p,o),j=await r.json().catch(()=>({}));if(r.status===401&&!/^(me|config|auth\/)/.test(p))showAuth();
@@ -173,7 +173,7 @@ function bubble(m){const d=document.createElement('div');d.className='m '+(m.rol
  (so.kb||[]).forEach(k=>{const x=document.createElement('span');x.className='kb';x.textContent='জ্ঞানভান্ডার · '+k.doc;d.append(x)});$('#log').append(d);$('#log').scrollTop=1e9}
 const add=(role,content,sources)=>bubble({role,content,sources});
 async function send(t,mode){t=t.trim();if(!t||!ME)return;add('user',t);busy=true;if(rec){rec.onend=null;try{rec.abort()}catch(e){}rec=null}setOrb('think');
- try{const d=await api('chat',{conversation_id:S.cid[S.gender]||null,text:t,persona:S.persona,search:S.search,name:G.name,gender:S.gender,mode:mode||'text'});
+ try{const d=await api('chat',{conversation_id:S.cid[S.gender]||null,text:t,persona:S.persona,lang:S.lang,search:S.search,name:G.name,gender:S.gender,mode:mode||'text'});
   if(d.conversation_id!==S.cid[S.gender]){S.cid[S.gender]=d.conversation_id;save()}
   bubble({role:'assistant',content:d.reply,sources:{web:d.sources,kb:d.kb}});loadMem().catch(()=>{});say(d.reply)}
  catch(e){if(/কথোপকথন পাওয়া/.test(e.message)){S.cid[S.gender]=null;save()}add('err','ত্রুটি: '+e.message);setOrb('');busy=false;if(live)setTimeout(listenLoop,1500)}}
@@ -186,7 +186,17 @@ function fillV(){const sel=$('#vsel');sel.textContent='';sel.add(new Option('স
 const loadV=()=>{VO=speechSynthesis.getVoices();fillV()};if(window.speechSynthesis){speechSynthesis.onvoiceschanged=loadV;loadV()}
 const pick=()=>{const l=vList();return l.find(x=>x.name===S[vKey()])||l.find(x=>GV[S.gender].test(x.name))||l[0]};
 function done(){busy=false;if(live)setTimeout(listenLoop,350)}
-function say(t){if(!S.speak||!window.speechSynthesis){setOrb('');done();return}speechSynthesis.cancel();
+let vwarn=0,CA=null,CLOUDBAD=0,SAYID=0;
+function say(t){if(!S.speak){setOrb('');done();return}if(S.lang==='bn-BD'&&S.cloud!==false&&!CLOUDBAD)return cloudSay(t);browserSay(t)}
+async function cloudSay(t){const id=++SAYID;let fin=false;const end=()=>{if(fin)return;fin=true;if(CA){const a=CA;CA=null;a.onended=a.onerror=null;a.pause()}if(SAYH&&SAYH.id===id)SAYH=null;bargeStop();setOrb('');done()};
+  SAYH={id,text:t,stop:end};setOrb('think');
+  try{const d=await api('tts',{text:t.slice(0,700),gender:S.gender,lang:S.lang});if(fin||id!==SAYID)return;
+   const bin=atob(d.audio),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+   const a=new Audio(URL.createObjectURL(new Blob([u],{type:'audio/mpeg'})));CA=a;a.onended=end;a.onerror=end;
+   await a.play();if(fin||id!==SAYID)return;setOrb('speak');bargeStart()}
+  catch(e){if(fin||id!==SAYID)return;fin=true;CLOUDBAD=1;SAYH=null;if(CA){CA=null}if(!vwarn){vwarn=1;add('err','সার্ভারের বাংলা কণ্ঠ চালু হয়নি ('+e.message+'), তাই ব্রাউজারের ভয়েস ব্যবহার হচ্ছে।')}browserSay(t)}}
+function browserSay(t){if(!window.speechSynthesis){setOrb('');done();return}speechSynthesis.cancel();
+  if(!vwarn&&S.lang==='bn-BD'&&VO.length&&!vList().length){vwarn=1;add('err','এই ডিভাইসে বাংলা ভয়েস নেই, তাই কণ্ঠ ইংরেজি শোনাতে পারে। PC-তে Microsoft Edge ব্যবহার করুন (সেখানে Nabanita/Pradeep বাংলা ভয়েস আছে), আর Android-এ Google-এর বাংলা ভয়েস ইনস্টল করুন।')}
  const ps=(t.slice(0,900).match(/[^।.!?\n]+[।.!?]?/g)||[t]).map(x=>x.trim()).filter(Boolean),m=S.gender==='male',v=pick(),ok=v&&(S[vKey()]===v.name||GV[S.gender].test(v.name));let i=0,fin=false;SAYH={text:t,stop(){i=ps.length;speechSynthesis.cancel()}};bargeStart();
  const end=()=>{if(fin)return;fin=true;clearTimeout(wd);SAYH=null;bargeStop();setOrb('');done()},wd=setTimeout(end,t.length*110+6000);
  const nx=()=>{if(i>=ps.length)return end();const u=new SpeechSynthesisUtterance(ps[i++]);u.lang=S.lang;if(v)u.voice=v;u.pitch=ok?1:(m?.7:1.12);u.rate=(m&&!ok)?.95:1;
@@ -197,9 +207,9 @@ function listenLoop(){if(!live||busy||rec)return;let fin='';const r=new SR();rec
  r.onend=()=>{if(rec===r)rec=null;const t=(PRE+' '+fin).trim();PRE='';if(t&&live)send(t,'voice');else if(live&&!busy)setTimeout(listenLoop,r.bad?1500:250)};
  setOrb('listen');try{r.start()}catch(e){rec=null;setTimeout(listenLoop,800)}}
 const lab=()=>{$('#mic').textContent=live?'কথোপকথন চলছে · বন্ধ করতে চাপুন':'কথোপকথন শুরু করুন';$('#hint').hidden=live};
-function stopLive(man){live=false;SAYH=null;bargeStop();stopRT();if(man)S.manualOff=true;save();busy=false;if(rec){rec.onend=null;try{rec.abort()}catch(e){}rec=null}if(window.speechSynthesis)speechSynthesis.cancel();setOrb('');lab()}
+function stopLive(man){live=false;SAYH=null;SAYID++;if(CA){const a=CA;CA=null;a.onended=a.onerror=null;a.pause()}bargeStop();stopRT();if(man)S.manualOff=true;save();busy=false;if(rec){rec.onend=null;try{rec.abort()}catch(e){}rec=null}if(window.speechSynthesis)speechSynthesis.cancel();setOrb('');lab()}
 function startLive(){if(S.rt&&CFG.realtime){live=true;S.manualOff=false;save();lab();startRT();return}if(!SR){add('err','এই ব্রাউজারে ভয়েস চলে না। Chrome বা Edge ব্যবহার করুন।');return}live=true;S.manualOff=false;save();lab();busy=true;
- say('হ্যালো, আমি '+G.name+'। বলুন, কীভাবে সাহায্য করতে পারি?')}
+ say(S.lang==='bn-BD'?(S.persona==='প্রিয়'?'হ্যালো জান, আমি '+G.name+'। বলো, কেমন আছো?':'হ্যালো, আমি '+G.name+'। বলুন, কীভাবে সাহায্য করতে পারি?'):'Hello, I am '+G.name+'. How can I help?')}
 $('#mic').onclick=()=>live?stopLive(true):startLive();
 addEventListener('keydown',e=>{if(e.key==='`'&&!e.repeat&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();live?stopLive(true):startLive()}});
 addEventListener('pointerdown',e=>{if(ME&&!live&&!S.manualOff&&!S.rt&&!e.target.closest('#mic,#gsel,#auth'))startLive()});
@@ -229,7 +239,7 @@ async function brief(force){const day=new Date().toDateString();if(!force&&S.bf&
 $('#brief').onclick=()=>brief(true);
 $('#dt').textContent=new Date().toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long'});
 const clk=()=>$('#clk').textContent=new Date().toLocaleTimeString('bn-BD',{hour:'2-digit',minute:'2-digit'});clk();setInterval(clk,30000);
-[['persona','value'],['lang','value'],['speak','checked'],['search','checked'],['lite','checked'],['rt','checked'],['barge','checked']].forEach(([k,p])=>{const el=$('#'+k);el[p]=S[k];el.onchange=el.oninput=()=>{S[k]=el[p];save();stats()}});
+[['persona','value'],['lang','value'],['speak','checked'],['search','checked'],['lite','checked'],['rt','checked'],['barge','checked'],['cloud','checked']].forEach(([k,p])=>{const el=$('#'+k);el[p]=S[k];el.onchange=el.oninput=()=>{S[k]=el[p];save();stats()}});
 const pop=$('#pop'),nodes=document.querySelectorAll('.node'),shut=()=>{pop.hidden=true;nodes.forEach(x=>x.setAttribute('aria-expanded','false'))};
 nodes.forEach(n=>n.onclick=()=>{const open=n.getAttribute('aria-expanded')==='true';shut();if(open)return;pop.hidden=false;n.setAttribute('aria-expanded','true');
  pop.querySelectorAll('[data-k]').forEach(d=>d.hidden=d.dataset.k!==n.dataset.k)});

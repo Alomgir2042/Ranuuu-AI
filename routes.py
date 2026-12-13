@@ -55,6 +55,7 @@ route("POST", "/kb/rule", S.kb_rule)
 route("POST", "/kb/search", S.kb_search)
 route("DELETE", "/kb/{id:int}", S.kb_delete)
 route("POST", "/realtime/session", S.rt_session)
+route("POST", "/tts", S.tts)
 
 def client_ip(headers, peer):
     if config.TRUST_PROXY:

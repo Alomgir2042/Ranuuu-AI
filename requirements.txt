@@ -4,3 +4,4 @@ python-dotenv
 ddgs
 pypdf
 python-docx
+edge-tts
