@@ -31,7 +31,13 @@ class H(BaseHTTPRequestHandler):
             if isinstance(last, list): last = last[0]["text"]
             if "JSON অ্যারে" in last:
                 return self._send(200, {"choices": [{"message": {"content": STATE["mem_json"]}}]})
-            return self._send(200, {"choices": [{"message": {"content": "SYS::%s::USER::%s" % (sysm, last)}}]})
+            content = "SYS::%s::USER::%s" % (sysm, last)
+            if body.get("stream"):
+                self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.end_headers()
+                for i in range(0, len(content), 40):
+                    self.wfile.write(("data: " + json.dumps({"choices": [{"delta": {"content": content[i:i + 40]}}]}) + "\n\n").encode())
+                self.wfile.write(b"data: [DONE]\n\n"); return
+            return self._send(200, {"choices": [{"message": {"content": content}}]})
         if self.path.endswith("/embeddings"):
             inp = body["input"]; inp = [inp] if isinstance(inp, str) else inp
             return self._send(200, {"data": [{"index": i, "embedding": vec(t, STATE["emb_dim"])} for i, t in enumerate(inp)]})

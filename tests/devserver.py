@@ -17,6 +17,17 @@ class H(BaseHTTPRequestHandler):
         for part in headers.get("cookie", "").split(";"):
             if "=" in part:
                 k, v = part.strip().split("=", 1); cookies[k] = v
+        if u.path == "/api/chat/stream" and self.command == "POST":
+            st, payload, agen = asyncio.run(routes.dispatch_stream(u.path, headers, cookies, raw, self.client_address[0]))
+            if agen is None:
+                b = json.dumps(payload, ensure_ascii=False).encode()
+                self.send_response(st); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b)))
+                self.end_headers(); self.wfile.write(b); return
+            async def collect():
+                return [(json.dumps(i, ensure_ascii=False) + "\n").encode() async for i in agen]
+            b = b"".join(asyncio.run(collect()))
+            self.send_response(200); self.send_header("Content-Type", "application/x-ndjson"); self.send_header("Content-Length", str(len(b)))
+            self.end_headers(); self.wfile.write(b); return
         if u.path.startswith("/api/"):
             st, payload, ck = asyncio.run(routes.dispatch(self.command, u.path, dict(parse_qsl(u.query)), headers, cookies, raw, self.client_address[0]))
             b = json.dumps(payload, ensure_ascii=False).encode()

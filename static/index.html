@@ -110,6 +110,7 @@ ul{list-style:none;padding:0;margin:8px 0}li{display:flex;justify-content:space-
 .badge{font-size:.65rem;border:1px solid var(--line);padding:0 7px;border-radius:10px;margin-right:6px;color:var(--c);font-style:normal}
 #pop input[type=file]{width:100%;margin-top:5px}.acc{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0}
 #delacc{color:#fb7185}
+#scr{padding:9px 13px}details{margin:12px 0;color:var(--mut);font-size:.86rem}summary{cursor:pointer;color:var(--tx);font-weight:600}.pv{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}.pv b{color:var(--tx)}#s4{font-size:.8rem}
 @media(max-width:1100px){body{height:auto;overflow:auto}main{grid-template-columns:1fr}#mid{display:flex;flex-direction:column}#hub{flex-direction:column}#nodes{flex-direction:row;flex-wrap:wrap;width:auto}.node{flex:1 1 140px}#frame{height:420px;flex:none}#pop{position:static;width:100%;margin-top:12px}#dbody{grid-template-columns:1fr}#art{display:none}#chat{height:75vh}header{height:auto;flex-wrap:wrap;padding:12px 16px}#globe{height:260px}}
 @media(max-width:480px){main{padding:0 10px 12px}.seg button{padding:5px 10px;font-size:.85rem}}
 @media(max-width:1350px) and (min-width:1101px){main{grid-template-columns:300px minmax(0,1fr) 360px}#dbody{grid-template-columns:130px minmax(0,1fr)}#art{display:none}}
@@ -140,28 +141,33 @@ ul{list-style:none;padding:0;margin:8px 0}li{display:flex;justify-content:space-
  <div data-k="per"><h2>ব্যক্তিত্ব</h2><select id="persona"><option>প্রিয়</option><option>বন্ধু</option><option>শিক্ষক</option><option>সহকারী</option></select></div>
  <div data-k="ctl"><h2>নিয়ন্ত্রণ</h2><label>ভয়েসের ভাষা <select id="lang"><option value="bn-BD">বাংলা</option><option value="en-US">English</option></select></label>
  <label>ভয়েস <select id="vsel"></select></label>
- <label><input type="checkbox" id="rt"> রিয়েলটাইম ভয়েস (OpenAI, সার্ভারে কী লাগে)</label><label><input type="checkbox" id="barge"> কথা বলার সময় ব্যবহারকারী বললে থামো (ব্রাউজার ভয়েস)</label><label><input type="checkbox" id="cloud"> সার্ভারের বাংলা কণ্ঠ (Nabanita / Pradeep), বেশি স্বাভাবিক</label><label><input type="checkbox" id="lite"> লাইট মোড (পৃথিবী বন্ধ)</label>
+ <label><input type="checkbox" id="rt"> রিয়েলটাইম ভয়েস (OpenAI, সার্ভারে কী লাগে)</label><label><input type="checkbox" id="barge"> কথা বলার সময় ব্যবহারকারী বললে থামো (ব্রাউজার ভয়েস)</label><label><input type="checkbox" id="cloud"> সার্ভারের বাংলা কণ্ঠ (Nabanita / Pradeep), বেশি স্বাভাবিক</label><label><input type="checkbox" id="early"> থেমে গেলেই উত্তর শুরু (কথার মাঝের বিরতি ধরে আগেভাগে পাঠায়)</label><label><input type="checkbox" id="greet"> অ্যাপ খুললে সে নিজে থেকে কথা শুরু করবে</label><label><input type="checkbox" id="lite"> লাইট মোড (পৃথিবী বন্ধ)</label>
+<details id="priv"><summary>কী কোথায় যায়</summary><div class="pv"><b>আপনার লেখা/কথার লেখা</b> → AI সেবা (<span id="pv-llm">…</span>), উত্তর বানাতে।</div><div class="pv"><b>মাইকের কথা</b> → লেখায় বদলায় আপনার ব্রাউজার (Chrome/Edge-এ সেটা Google/Microsoft-এর সার্ভারে হয়)। অডিও Ranuuu সার্ভারে আসে না।</div><div class="pv"><b>উত্তরের লেখা</b> → বাংলা কণ্ঠ বানাতে সার্ভার হয়ে Microsoft Edge TTS বা Google TTS-এ যায়। না চাইলে "সার্ভারের বাংলা কণ্ঠ" বন্ধ করুন, তখন ব্রাউজারের নিজের ভয়েস চলবে।</div><div class="pv"><b>স্ক্রিন</b> → শুধু 🖥 বাটনে চাপলে, আপনার বেছে নেওয়া একটি ছবি AI সেবায় যায়। ছবি সংরক্ষিত হয় না, আর কিছু নিজে থেকে ক্লিক বা টাইপ করে না।</div><div class="pv"><b>ওয়েব সার্চ</b> (চালু থাকলে) → প্রশ্নের অংশ সার্চ ইঞ্জিনে যায়।</div><div class="pv"><b>স্মৃতি, কথোপকথন, জ্ঞান</b> → শুধু আপনার অ্যাকাউন্টে, সার্ভারের ডাটাবেসে। "ডেটা ডাউনলোড" ও "অ্যাকাউন্ট মুছুন" নিচেই আছে।</div></details>
+<div class="acc"><span>দুই-ধাপ যাচাই: <b id="tfa-st">বন্ধ</b></span><button id="tfa-btn" type="button">চালু করুন</button></div>
+<div id="tfa-box" hidden><p class="mut" style="margin:4px 0">Google Authenticator বা Microsoft Authenticator-এ "সেটআপ কী" দিয়ে যোগ করুন (ফোনে নিচের লিংকেও চাপা যায়):</p><code id="tfa-sec" style="display:block;word-break:break-all;user-select:all;padding:8px;border:1px dashed var(--line2);border-radius:10px"></code><a id="tfa-uri" class="mut" href="#">ফোনের অ্যাপে এক-চাপে যোগ করুন</a>
+<label>অ্যাপে দেখানো ৬ অঙ্কের কোড<input id="tfa-code" inputmode="numeric" maxlength="6" autocomplete="off"></label><label>আপনার পাসওয়ার্ড<input id="tfa-pw" type="password" autocomplete="current-password"></label><div id="tfa-err" class="err" role="alert"></div><button id="tfa-ok" type="button">চালু নিশ্চিত করুন</button></div>
 <div class="acc"><span>অ্যাকাউন্ট: <b id="acc-user"></b></span><button id="logout">লগআউট</button></div><div class="acc"><button id="expb">ডেটা ডাউনলোড</button><button id="delacc">অ্যাকাউন্ট মুছুন</button></div></div>
 </div></div>
 <section class="p hud" id="dash"><div class="hd" style="margin-bottom:8px"><h2>কী জানতে চান?</h2><span class="mut">একটিতে চাপুন বা মাইকে বলুন</span></div>
 <div id="dbody"><svg id="art" viewBox="0 0 120 130" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M60 8 112 34 60 60 8 34z"/><path d="M8 58 60 84 112 58M8 58v6l52 26 52-26v-6" opacity=".7"/><path d="M8 84 60 110 112 84M8 84v6l52 26 52-26v-6" opacity=".45"/><path d="M40 34 60 24 80 34 60 44z" opacity=".8"/><circle cx="60" cy="34" r="2" fill="currentColor"/></svg>
-<div id="stats"><div class="st"><small>স্মৃতিতে জমা</small><b id="s1"></b></div><div class="st"><small>ব্যক্তিত্ব</small><b id="s2"></b></div><div class="st"><small>ভয়েসের ভাষা</small><b id="s3"></b></div></div>
+<div id="stats"><div class="st"><small>স্মৃতিতে জমা</small><b id="s1"></b></div><div class="st"><small>ব্যক্তিত্ব</small><b id="s2"></b></div><div class="st"><small>ভয়েসের ভাষা</small><b id="s3"></b></div><div class="st"><small>শেষ উত্তরের গতি</small><b id="s4">—</b></div></div>
 <div id="chips"><button class="chip">আজকের গুরুত্বপূর্ণ খবর কী?</button><button class="chip">আমাকে নতুন কিছু শেখাও</button><button class="chip">একটা ভালো বই বলো</button><button class="chip">আমাকে একটা মজার তথ্য বলো</button></div></div></section>
 </section>
 <aside class="p hud" id="chat"><div class="tabs"><button class="tab" data-t="chat" aria-pressed="true">কথোপকথন</button><button class="tab" data-t="hist" aria-pressed="false">ইতিহাস</button><button id="newc" class="tab plus" title="নতুন কথোপকথন" aria-label="নতুন কথোপকথন">＋</button></div><div id="log" aria-live="polite"></div><div id="hist" hidden></div>
 <div class="mut" id="hint" style="text-align:center;margin-bottom:8px">যেকোনো জায়গায় একবার ক্লিক করুন, তারপর শুধু কথা বলুন</div>
 <button id="mic">কথোপকথন শুরু করুন</button>
-<form id="cf"><input id="ci" placeholder="এখানে লিখুন..." autocomplete="off"><button>পাঠান</button></form></aside>
+<form id="cf"><input id="ci" placeholder="এখানে লিখুন..." autocomplete="off"><button type="button" id="scr" title="স্ক্রিন দেখান: চাপলে আপনার বেছে নেওয়া স্ক্রিন/উইন্ডোর একটি ছবি AI-কে দেখাবে" aria-label="স্ক্রিন দেখান">🖥</button><button>পাঠান</button></form></aside>
 </main>
 <div id="auth" hidden><form id="authf" class="hud" autocomplete="on"><h1>Ranuuu AI</h1><p class="mut" style="margin:0">নিজের অ্যাকাউন্টে ঢুকুন। স্মৃতি, কথোপকথন ও জ্ঞান শুধু আপনার।</p>
 <div class="atabs"><button type="button" class="atab" data-m="login" aria-pressed="true">লগইন</button><button type="button" class="atab" data-m="signup" aria-pressed="false">নতুন অ্যাকাউন্ট</button></div>
 <label>ইউজারনেম<input id="au-user" autocomplete="username" required minlength="3" maxlength="32"></label>
 <label>পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input id="au-pass" type="password" autocomplete="current-password" required minlength="8" maxlength="200"></label>
 <label id="au-inv" hidden>আমন্ত্রণ কোড<input id="au-code" type="password" autocomplete="off"></label>
+<label id="au-totp-l" hidden>২-ধাপ কোড<input id="au-totp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
 <div id="au-err" class="err" role="alert"></div><button id="au-go" class="go">লগইন</button></form></div>
 <script>
 const $=s=>document.querySelector(s),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const S=Object.assign({persona:'প্রিয়',lang:'bn-BD',speak:true,search:true,lite:false,bf:null,gender:'female',cid:{},manualOff:false,vf:'',vm:'',rt:false,barge:true,cloud:true,mem:[],migrated:0},JSON.parse(localStorage.rn||'{}'));delete S.chat;delete S.cs;delete S.code;let ME=null,CFG={},MEM=[],PRE='',SAYH=null,BR=null,RT=null;
+const S=Object.assign({persona:'প্রিয়',lang:'bn-BD',speak:true,search:true,lite:false,bf:null,gender:'female',cid:{},manualOff:false,vf:'',vm:'',rt:false,barge:true,cloud:true,early:true,greet:true,mem:[],migrated:0},JSON.parse(localStorage.rn||'{}'));delete S.chat;delete S.cs;delete S.code;let ME=null,CFG={},MEM=[],PRE='',SAYH=null,BR=null,RT=null;
 const save=()=>{try{localStorage.rn=JSON.stringify(S)}catch(e){}};
 if(!S.v3){S.v3=1;S.lang='bn-BD';S.lite=false;S.persona='প্রিয়';S.search=false;S.cloud=true;save()}
 const api=async(p,b,m)=>{const o={method:m||(b===undefined?'GET':'POST'),headers:{'x-rn':'1'},credentials:'same-origin'};if(b!==undefined){o.headers['Content-Type']='application/json';o.body=JSON.stringify(b)}
@@ -170,15 +176,71 @@ const api=async(p,b,m)=>{const o={method:m||(b===undefined?'GET':'POST'),headers
 let orb='';const L={'':'প্রস্তুত',listen:'শুনছি...',think:'ভাবছি...',speak:'বলছি...'};
 const setOrb=s=>{orb=s;window.OS=s;$('#st').textContent=L[s];document.body.dataset.s=s};
 const stats=()=>{$('#s1').textContent=MEM.length+' টি';$('#s2').textContent=S.persona;$('#s3').textContent=S.lang==='bn-BD'?'বাংলা':'English'};
+function addSources(d,so){so=so||{};const web=Array.isArray(so)?so:(so.web||[]);web.forEach(s=>{const a=document.createElement('a');a.href=s.url;a.target='_blank';a.rel='noopener';a.textContent=s.title;d.append(a)});
+  (so.kb||[]).forEach(k=>{const x=document.createElement('span');x.className='kb';x.textContent='জ্ঞানভান্ডার · '+k.doc;d.append(x)})}
 function bubble(m){const d=document.createElement('div');d.className='m '+(m.role==='assistant'?'ai':m.role)+(m.mode==='voice'?' voice':'');d.textContent=m.content;
- const so=m.sources||{},web=Array.isArray(so)?so:(so.web||[]);web.forEach(s=>{const a=document.createElement('a');a.href=s.url;a.target='_blank';a.rel='noopener';a.textContent=s.title;d.append(a)});
- (so.kb||[]).forEach(k=>{const x=document.createElement('span');x.className='kb';x.textContent='জ্ঞানভান্ডার · '+k.doc;d.append(x)});$('#log').append(d);$('#log').scrollTop=1e9}
+  addSources(d,m.sources);$('#log').append(d);$('#log').scrollTop=1e9;return d}
 const add=(role,content,sources)=>bubble({role,content,sources});
-async function send(t,mode){t=t.trim();if(!t||!ME)return;add('user',t);busy=true;if(rec){rec.onend=null;try{rec.abort()}catch(e){}rec=null}setOrb('think');
- try{const d=await api('chat',{conversation_id:S.cid[S.gender]||null,text:t,persona:S.persona,lang:S.lang,search:S.search,name:G.name,gender:S.gender,mode:mode||'text'});
-  if(d.conversation_id!==S.cid[S.gender]){S.cid[S.gender]=d.conversation_id;save()}
-  bubble({role:'assistant',content:d.reply,sources:{web:d.sources,kb:d.kb}});loadMem().catch(()=>{});say(d.reply)}
- catch(e){if(/কথোপকথন পাওয়া/.test(e.message)){S.cid[S.gender]=null;save()}add('err','ত্রুটি: '+e.message);setOrb('');busy=false;if(live)setTimeout(listenLoop,1500)}}
+/* ---- মডেল ছাড়াই তাৎক্ষণিক কমান্ড (Freefall-এর "instant commands" ধারণা): দেরি নেই, খরচ নেই ---- */
+const BNN='০১২৩৪৫৬৭৮৯',bnd=s=>String(s).replace(/\d/g,d=>BNN[d]),numOf=s=>+String(s).replace(/[০-৯]/g,c=>BNN.indexOf(c));
+let LASTAI='',STOPAFTER=0,TMR=[],T0=0,LAT={};
+const STOPRX=/^(থামো|থামুন|থামাও|থামুন না|চুপ|চুপ করো|স্টপ|stop|quiet|shh+)$/i;
+function instant(t){const x=t.trim().toLowerCase().replace(/[।?!.,\s]+$/g,''),bn=S.lang==='bn-BD',pet=S.persona==='প্রিয়'&&bn?'জান, ':'';
+  if(STOPRX.test(x))return{silent:true};
+  if(/^(আবার বলো|আবার বলুন|আবার বল|রিপিট|repeat|say that again)$/.test(x))return{text:LASTAI||(bn?'আগে তো কিছু বলিনি':'I have not said anything yet')};
+  if(/^(বিদায়|বাই|বাই বাই|bye|goodbye|কথা বন্ধ করো|কথোপকথন বন্ধ করো)$/.test(x))return{text:bn?'ঠিক আছে, পরে কথা হবে। নিজের যত্ন নিও।':'Okay, talk later. Take care.',stop:true};
+  if(/(সময় কত|কটা বাজে|কয়টা বাজে|এখন কটা|what('| i)?s the time|what time)/.test(x)){const n=new Date(),H=n.getHours(),M=n.getMinutes();
+    if(!bn)return{text:'It is '+n.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'.'};
+    const part=H<4?'রাত':H<6?'ভোর':H<12?'সকাল':H<15?'দুপুর':H<18?'বিকেল':H<20?'সন্ধ্যা':'রাত';return{text:pet+'এখন '+part+' '+bnd(H%12||12)+'টা'+(M?' '+bnd(M)+' মিনিট':' বাজে')+'।'}}
+  if(/(আজ(কে)?র? তারিখ|আজ কত তারিখ|আজ কী বার|আজ কি বার|কী বার আজ|what('| i)?s the date|what day)/.test(x))
+    return{text:pet+(bn?'আজ ':'Today is ')+new Date().toLocaleDateString(bn?'bn-BD':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(bn?'।':'.')};
+  const tm=x.match(/([০-৯\d]+)\s*(মিনিট|সেকেন্ড|ঘণ্টা|ঘন্টা|minutes?|mins?|seconds?|secs?|hours?)/);
+  if(tm&&/(টাইমার|timer|অ্যালার্ম|alarm|মনে করিয়ে|remind)/.test(x)){const n=numOf(tm[1]),u=tm[2],ms=n*(/^(সেকেন্ড|sec)/.test(u)?1e3:/^(ঘণ্টা|ঘন্টা|hour)/.test(u)?36e5:6e4);
+    if(n>0&&ms<=864e5){const lab=bnd(n)+' '+u;TMR.push(setTimeout(()=>timerFire(lab),ms));return{text:pet+(bn?'ঠিক আছে, '+lab+' পরে ডাকব।':'Okay, I will ping you in '+n+' '+u+'.')}}}
+  if(/(স্ক্রিন|screen)/.test(x)&&/(দেখ|কী আছে|কি আছে|বলো|look|see|what)/.test(x))
+    return{text:bn?'স্ক্রিন দেখতে চ্যাটের পাশের 🖥 বাটনে একবার চাপ দিন। আপনি যেটা দেখাতে চান সেটা বেছে নিলে আমি এক মুহূর্তের ছবি দেখে বলব।':'Press the 🖥 button next to the chat box and pick what to show me.'};
+  return null}
+function timerFire(lab){if(busy){setTimeout(()=>timerFire(lab),4000);return}const t=(S.persona==='প্রিয়'?'জান, ':'')+'সময় শেষ! '+lab+' পার হয়ে গেছে।';bubble({role:'assistant',content:t});LASTAI=t;busy=true;say(t)}
+function stopSpeechNow(){if(SPK)SPK.kill();if(SAYH){const h=SAYH;SAYH=null;try{h.stop&&h.stop()}catch(e){}}if(window.speechSynthesis)speechSynthesis.cancel();bargeStop();setOrb('')}
+let STREAMOK=true;
+const showLat=()=>{$('#s4').textContent=[LAT.tok&&'শব্দ '+LAT.tok+'ms',LAT.aud&&'কণ্ঠ '+LAT.aud+'ms'].filter(Boolean).join(' · ')||'—'};
+async function send(t,mode,att){t=t.trim();if(!t||!ME)return;
+  const ic=att?null:instant(t);add('user',t+(att?'\n🖥 (স্ক্রিনের একটি ছবি পাঠানো হলো)':''));busy=true;if(rec){rec.onend=null;try{rec.abort()}catch(e){}rec=null}
+  if(ic){if(ic.silent){stopSpeechNow();busy=false;if(live)setTimeout(listenLoop,300);return}
+    LASTAI=ic.text;if(ic.stop)STOPAFTER=1;bubble({role:'assistant',content:ic.text});setOrb('think');LAT={};showLat();say(ic.text);return}
+  setOrb('think');T0=performance.now();LAT={};
+  const body={conversation_id:S.cid[S.gender]||null,text:t,persona:S.persona,lang:S.lang,search:S.search,name:G.name,gender:S.gender,mode:mode||'text'};if(att)body.attachment=att;
+  try{if(STREAMOK)await sendStream(body);else await sendPlain(body)}
+  catch(e){if(SPK){SPK.kill()}if(/কথোপকথন পাওয়া/.test(e.message)){S.cid[S.gender]=null;save()}add('err','ত্রুটি: '+e.message);setOrb('');busy=false;if(live)setTimeout(listenLoop,1500)}}
+function gotReply(d,spoken){if(d.conversation_id!==S.cid[S.gender]){S.cid[S.gender]=d.conversation_id;save()}LASTAI=d.reply;loadMem().catch(()=>{});if(!spoken)say(d.reply)}
+async function sendPlain(body){const d=await api('chat',body);LAT.tok=Math.round(performance.now()-T0);showLat();bubble({role:'assistant',content:d.reply,sources:{web:d.sources,kb:d.kb}});gotReply(d,false)}
+/* উত্তর আসতে আসতেই দেখায়, আর বাংলা কণ্ঠ থাকলে বাক্য শেষ হলেই বলা শুরু করে */
+async function sendStream(body){
+  const r=await fetch('/api/chat/stream',{method:'POST',headers:{'x-rn':'1','Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)});
+  if(r.status===404||r.status===405||!r.body){STREAMOK=false;return sendPlain(body)}
+  if(!r.ok){const j=await r.json().catch(()=>({}));if(r.status===401)showAuth();throw new Error(j.detail||('সার্ভার ত্রুটি '+r.status))}
+  const el=document.createElement('div');el.className='m ai';const tn=document.createTextNode('');el.append(tn);let shown=false;
+  const sp=useCloud()?new Speaker():null;let buf='',full='',fin=null;const rd=r.body.getReader(),dec=new TextDecoder();
+  try{for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;let ev;try{ev=JSON.parse(line)}catch(e){continue}
+      if(ev.error)throw new Error(ev.error);
+      if(ev.d){if(!full){LAT.tok=Math.round(performance.now()-T0);showLat()}full+=ev.d;tn.data=full;if(!shown){shown=true;$('#log').append(el)}$('#log').scrollTop=1e9;if(sp)sp.push(ev.d)}
+      if(ev.done)fin=ev}}
+  }catch(e){if(sp)sp.kill();el.remove();throw e}
+  if(!full){if(sp)sp.kill();throw new Error('AI খালি উত্তর দিয়েছে, আবার চেষ্টা করুন')}
+  addSources(el,{web:(fin&&fin.sources)||[],kb:(fin&&fin.kb)||[]});
+  gotReply({conversation_id:fin&&fin.conversation_id,reply:full},!!sp);
+  if(sp)sp.end()}
+/* ---- স্ক্রিন দেখানো (শুধু দেখা: কিছু ক্লিক/টাইপ করে না; ছবি সংরক্ষিত হয় না) ---- */
+async function lookScreen(q){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){add('err','এই ডিভাইসে স্ক্রিন শেয়ার চলে না। কম্পিউটারের Chrome বা Edge ব্যবহার করুন।');return}
+  let st=null;try{st=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+    const v=document.createElement('video');v.srcObject=st;v.muted=true;await v.play();await new Promise(r=>setTimeout(r,400));
+    const w=v.videoWidth,hh=v.videoHeight,k=Math.min(1,1280/w),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(hh*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+    st.getTracks().forEach(t=>t.stop());st=null;let data=c.toDataURL('image/jpeg',.72);if(data.length>2.8e6)data=c.toDataURL('image/jpeg',.45);
+    send(q||'আমার স্ক্রিনে এখন কী আছে, সংক্ষেপে বুঝিয়ে বলো',live?'voice':'text',{type:'image',name:'screen',data})}
+  catch(e){if(st)st.getTracks().forEach(t=>t.stop());add('err',e&&e.name==='NotAllowedError'?'স্ক্রিন শেয়ারের অনুমতি দেওয়া হয়নি':'স্ক্রিন নেওয়া যায়নি: '+(e.message||e))}}
+$('#scr').onclick=()=>{const q=$('#ci').value.trim();$('#ci').value='';lookScreen(q)};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,live=false,busy=false;
 const G={get name(){return S.gender==='male'?'Aluuuu':'Ranuuu'}},FEM=$('#pt').src;
 const GV={male:/pradeep|bashkar|bhaskar|david|mark|guy|ryan|george|daniel|james/i,female:/nabanita|tanishaa|zira|hazel|susan|aria|jenny|samantha|google/i};
@@ -187,31 +249,61 @@ let VO=[];const vKey=()=>S.gender==='male'?'vm':'vf',vList=()=>VO.filter(v=>v.la
 function fillV(){const sel=$('#vsel');sel.textContent='';sel.add(new Option('স্বয়ংক্রিয়',''));vList().forEach(v=>sel.add(new Option(v.name,v.name)));sel.value=S[vKey()]||''}
 const loadV=()=>{VO=speechSynthesis.getVoices();fillV()};if(window.speechSynthesis){speechSynthesis.onvoiceschanged=loadV;loadV()}
 const pick=()=>{const l=vList();return l.find(x=>x.name===S[vKey()])||l.find(x=>GV[S.gender].test(x.name))||l[0]};
-function done(){busy=false;if(live)setTimeout(listenLoop,350)}
-let vwarn=0,CA=null,CLOUDBAD=0,SAYID=0;
-function say(t){if(!S.speak){setOrb('');done();return}if(S.lang==='bn-BD'&&S.cloud!==false&&!CLOUDBAD)return cloudSay(t);browserSay(t)}
-async function cloudSay(t){const id=++SAYID;let fin=false;const end=()=>{if(fin)return;fin=true;if(CA){const a=CA;CA=null;a.onended=a.onerror=null;a.pause()}if(SAYH&&SAYH.id===id)SAYH=null;bargeStop();setOrb('');done()};
-  SAYH={id,text:t,stop:end};setOrb('think');
-  try{const d=await api('tts',{text:t.slice(0,700),gender:S.gender,lang:S.lang});if(fin||id!==SAYID)return;
-   const bin=atob(d.audio),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-   const a=new Audio(URL.createObjectURL(new Blob([u],{type:'audio/mpeg'})));CA=a;a.onended=end;a.onerror=end;
-   await a.play();if(fin||id!==SAYID)return;setOrb('speak');bargeStart()}
-  catch(e){if(fin||id!==SAYID)return;fin=true;CLOUDBAD=1;SAYH=null;if(CA){CA=null}if(!vwarn){vwarn=1;add('err','সার্ভারের বাংলা কণ্ঠ চালু হয়নি ('+e.message+'), তাই ব্রাউজারের ভয়েস ব্যবহার হচ্ছে।')}browserSay(t)}}
+function done(){busy=false;if(STOPAFTER){STOPAFTER=0;stopLive(true);return}if(live)setTimeout(listenLoop,350)}
+let vwarn=0,CLOUDBAD=0,SAYID=0,SPK=null,AC=null,ANL=null,ABUF=null;
+const useCloud=()=>S.speak&&S.lang==='bn-BD'&&S.cloud!==false&&!CLOUDBAD;
+function say(t){if(!S.speak){setOrb('');done();return}if(useCloud()){const sp=new Speaker();sp.push(t);sp.end();return}browserSay(t)}
+/* সার্ভারের বাংলা কণ্ঠ: বাক্য ভেঙে আগে থেকেই আনে, একটা শেষ হতেই পরেরটা বাজায়; তরঙ্গ মেপে চরিত্রের আভা কথার তালে নড়ে */
+class Speaker{
+  constructor(){if(SPK)SPK.kill();SPK=this;this.q=[];this.buf='';this.n=0;this.busy=false;this.ended=false;this.dead=false;this.audio=null;this.started=false;this.id=++SAYID;this.spoken='';
+    SAYH={id:this.id,text:'',stop:()=>this.stop()}}
+  push(d){this.buf+=d;this.cut(false)}
+  end(){this.ended=true;this.cut(true);this.pump()}
+  cut(all){for(;;){const b=this.buf;let i=b.search(/[।.!?\n]/);
+    if(i>=0){let e=i+1;while(e<b.length&&/[।.!?\n"'”)]/.test(b[e]))e++;
+      if(b.slice(0,e).trim().length<10&&!all&&e<b.length){const j=b.slice(e).search(/[।.!?\n]/);if(j<0)return;i=e+j;e=i+1}
+      if(e>=b.length&&!all&&!/\s$/.test(b))return;
+      this.add(b.slice(0,e));this.buf=b.slice(e);continue}
+    if(this.n===0&&b.length>90){const k=Math.max(b.lastIndexOf(' ',90),b.lastIndexOf(',',90));if(k>30){this.add(b.slice(0,k));this.buf=b.slice(k);continue}}
+    if(all&&b.trim()){this.add(b);this.buf=''}return}}
+  add(seg){seg=seg.trim();if(!seg)return;this.n++;const p=api('tts',{text:seg.slice(0,700),gender:S.gender,lang:S.lang}).then(d=>{const bin=atob(d.audio),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:'audio/mpeg'}))});p.catch(()=>{});
+    this.q.push({text:seg,p});this.pump()}
+  async pump(){if(this.busy||this.dead)return;const it=this.q.shift();if(!it){if(this.ended)this.fin();return}
+    this.busy=true;let url;try{url=await it.p}catch(e){if(!this.dead)this.fail(it.text,e);return}
+    if(this.dead){URL.revokeObjectURL(url);return}
+    const a=new Audio(url);this.audio=a;this.spoken+=' '+it.text;if(SAYH&&SAYH.id===this.id)SAYH.text=this.spoken;
+    const next=()=>{URL.revokeObjectURL(url);this.audio=null;this.busy=false;this.pump()};a.onended=next;a.onerror=next;
+    try{await hookAnalyser(a);await a.play();if(!this.started){this.started=true;setOrb('speak');bargeStart();if(T0){LAT.aud=Math.round(performance.now()-T0);T0=0;showLat()}}}catch(e){if(!this.dead)this.fail(it.text,e)}}
+  fail(text,e){/* সার্ভারের কণ্ঠ ব্যর্থ: বাকি অংশ ব্রাউজারের ভয়েসে */
+    CLOUDBAD=1;const rest=[text,...this.q.map(x=>x.text),this.buf].join(' ');this.kill();
+    if(!vwarn){vwarn=1;add('err','সার্ভারের বাংলা কণ্ঠ চালু হয়নি ('+(e&&e.message||e)+'), তাই ব্রাউজারের ভয়েস ব্যবহার হচ্ছে।')}
+    browserSay(rest)}
+  kill(){this.dead=true;this.q=[];if(this.audio){const a=this.audio;this.audio=null;a.onended=a.onerror=null;a.pause()}if(SPK===this)SPK=null;if(SAYH&&SAYH.id===this.id)SAYH=null}
+  fin(){this.kill();bargeStop();setOrb('');done()}
+  stop(){if(this.dead)return;this.kill();bargeStop();setOrb('');done()}
+}
+async function hookAnalyser(a){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')await AC.resume();
+  if(AC.state==='running'){const s=AC.createMediaElementSource(a);ANL=AC.createAnalyser();ANL.fftSize=512;ABUF=new Uint8Array(ANL.fftSize);s.connect(ANL);ANL.connect(AC.destination)}}catch(e){ANL=null}}
 function browserSay(t){if(!window.speechSynthesis){setOrb('');done();return}speechSynthesis.cancel();
   if(!vwarn&&S.lang==='bn-BD'&&VO.length&&!vList().length){vwarn=1;add('err','এই ডিভাইসে বাংলা ভয়েস নেই, তাই কণ্ঠ ইংরেজি শোনাতে পারে। PC-তে Microsoft Edge ব্যবহার করুন (সেখানে Nabanita/Pradeep বাংলা ভয়েস আছে), আর Android-এ Google-এর বাংলা ভয়েস ইনস্টল করুন।')}
  const ps=(t.slice(0,900).match(/[^।.!?\n]+[।.!?]?/g)||[t]).map(x=>x.trim()).filter(Boolean),m=S.gender==='male',v=pick(),ok=v&&(S[vKey()]===v.name||GV[S.gender].test(v.name));let i=0,fin=false;SAYH={text:t,stop(){i=ps.length;speechSynthesis.cancel()}};bargeStart();
  const end=()=>{if(fin)return;fin=true;clearTimeout(wd);SAYH=null;bargeStop();setOrb('');done()},wd=setTimeout(end,t.length*110+6000);
  const nx=()=>{if(i>=ps.length)return end();const u=new SpeechSynthesisUtterance(ps[i++]);u.lang=S.lang;if(v)u.voice=v;u.pitch=ok?1:(m?.7:1.12);u.rate=(m&&!ok)?.95:1;
   u.onstart=()=>setOrb('speak');u.onend=nx;u.onerror=nx;speechSynthesis.speak(u)};nx()}
-function listenLoop(){if(!live||busy||rec)return;let fin='';const r=new SR();rec=r;r.lang=S.lang;r.interimResults=true;
- r.onresult=e=>{let tmp='';fin='';for(const x of e.results){if(x.isFinal)fin+=x[0].transcript;else tmp+=x[0].transcript}$('#st').textContent=(fin+tmp).trim().slice(-40)||L.listen};
+function listenLoop(){if(!live||busy||rec)return;let fin='',last='',et=0;const r=new SR();rec=r;r.lang=S.lang;r.interimResults=true;
+ r.onresult=e=>{let tmp='';fin='';for(const x of e.results){if(x.isFinal)fin+=x[0].transcript;else tmp+=x[0].transcript}last=(fin+tmp).trim();$('#st').textContent=last.slice(-40)||L.listen;
+  /* কথার মাঝের বিরতি ধরে আগেভাগে শেষ করা (Freefall-এর early transcription ধারণা) */
+  clearTimeout(et);if(S.early!==false&&last.length>2)et=setTimeout(()=>{if(rec===r){r.EARLY=1;try{r.stop()}catch(x){}}},900)};
  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){add('err','মাইকের অনুমতি দিন (ঠিকানার পাশের তালা চিহ্ন থেকে)');stopLive(true)}else if(e.error!=='no-speech'&&e.error!=='aborted')r.bad=1};
- r.onend=()=>{if(rec===r)rec=null;const t=(PRE+' '+fin).trim();PRE='';if(t&&live)send(t,'voice');else if(live&&!busy)setTimeout(listenLoop,r.bad?1500:250)};
+ r.onend=()=>{clearTimeout(et);if(rec===r)rec=null;const t=(PRE+' '+(fin||(r.EARLY?last:''))).trim();PRE='';if(t&&live)send(t,'voice');else if(live&&!busy)setTimeout(listenLoop,r.bad?1500:250)};
  setOrb('listen');try{r.start()}catch(e){rec=null;setTimeout(listenLoop,800)}}
 const lab=()=>{$('#mic').textContent=live?'কথোপকথন চলছে · বন্ধ করতে চাপুন':'কথোপকথন শুরু করুন';$('#hint').hidden=live};
-function stopLive(man){live=false;SAYH=null;SAYID++;if(CA){const a=CA;CA=null;a.onended=a.onerror=null;a.pause()}bargeStop();stopRT();if(man)S.manualOff=true;save();busy=false;if(rec){rec.onend=null;try{rec.abort()}catch(e){}rec=null}if(window.speechSynthesis)speechSynthesis.cancel();setOrb('');lab()}
-function startLive(){if(S.rt&&CFG.realtime){live=true;S.manualOff=false;save();lab();startRT();return}if(!SR){add('err','এই ব্রাউজারে ভয়েস চলে না। Chrome বা Edge ব্যবহার করুন।');return}live=true;S.manualOff=false;save();lab();busy=true;
- say(S.lang==='bn-BD'?(S.persona==='প্রিয়'?'হ্যালো জান, আমি '+G.name+'। বলো, কেমন আছো?':'হ্যালো, আমি '+G.name+'। বলুন, কীভাবে সাহায্য করতে পারি?'):'Hello, I am '+G.name+'. How can I help?')}
+function stopLive(man){live=false;wake(false);if(SPK)SPK.kill();SAYH=null;SAYID++;STOPAFTER=0;bargeStop();stopRT();if(man)S.manualOff=true;save();busy=false;if(rec){rec.onend=null;try{rec.abort()}catch(e){}rec=null}if(window.speechSynthesis)speechSynthesis.cancel();setOrb('');lab()}
+let PGREET=null,WL=null;
+async function wake(on){try{if(on&&'wakeLock'in navigator&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){const w=WL;WL=null;await w.release()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(live&&!document.hidden)wake(true)});
+function startLive(){wake(true);if(S.rt&&CFG.realtime){live=true;S.manualOff=false;save();lab();startRT();return}if(!SR){add('err','এই ব্রাউজারে ভয়েস চলে না। Chrome বা Edge ব্যবহার করুন।');return}live=true;S.manualOff=false;save();lab();busy=true;
+ const hi=PGREET;PGREET=null;say(hi?hi:S.lang==='bn-BD'?(S.persona==='প্রিয়'?'হ্যালো জান, আমি '+G.name+'। বলো, কেমন আছো?':'হ্যালো, আমি '+G.name+'। বলুন, কীভাবে সাহায্য করতে পারি?'):'Hello, I am '+G.name+'. How can I help?')}
 $('#mic').onclick=()=>live?stopLive(true):startLive();
 addEventListener('keydown',e=>{if(e.key==='`'&&!e.repeat&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();live?stopLive(true):startLive()}});
 addEventListener('pointerdown',e=>{if(ME&&!live&&!S.manualOff&&!S.rt&&!e.target.closest('#mic,#gsel,#auth'))startLive()});
@@ -241,7 +333,7 @@ async function brief(force){const day=new Date().toDateString();if(!force&&S.bf&
 $('#brief').onclick=()=>brief(true);
 $('#dt').textContent=new Date().toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long'});
 const clk=()=>$('#clk').textContent=new Date().toLocaleTimeString('bn-BD',{hour:'2-digit',minute:'2-digit'});clk();setInterval(clk,30000);
-[['persona','value'],['lang','value'],['speak','checked'],['search','checked'],['lite','checked'],['rt','checked'],['barge','checked'],['cloud','checked']].forEach(([k,p])=>{const el=$('#'+k);el[p]=S[k];el.onchange=el.oninput=()=>{S[k]=el[p];save();stats()}});
+[['persona','value'],['lang','value'],['speak','checked'],['search','checked'],['lite','checked'],['rt','checked'],['barge','checked'],['cloud','checked'],['early','checked'],['greet','checked']].forEach(([k,p])=>{const el=$('#'+k);el[p]=S[k];el.onchange=el.oninput=()=>{S[k]=el[p];save();stats()}});
 const pop=$('#pop'),nodes=document.querySelectorAll('.node'),shut=()=>{pop.hidden=true;nodes.forEach(x=>x.setAttribute('aria-expanded','false'))};
 nodes.forEach(n=>n.onclick=()=>{const open=n.getAttribute('aria-expanded')==='true';shut();if(open)return;pop.hidden=false;n.setAttribute('aria-expanded','true');
  pop.querySelectorAll('[data-k]').forEach(d=>d.hidden=d.dataset.k!==n.dataset.k)});
@@ -288,7 +380,7 @@ function globe0(t){if(Math.round(gc.clientWidth*D)!==GW||Math.round(gc.clientHei
 const STARS=Array.from({length:60},()=>[Math.random(),Math.random(),Math.random()]),CLOUD=Array.from({length:26},()=>[Math.random()*6.28-3.14,(Math.random()-.5)*2.2,.04+Math.random()*.07]);
 requestAnimationFrame(globe);
 /* ---- ছবির ওপর আলো ও ধুলো ---- */
-const fg=$('#fig'),g=fg.getContext('2d');let W,H;const fs=()=>{W=fg.width=fg.clientWidth*D;H=fg.height=fg.clientHeight*D};fs();
+const PT=$('#pt'),fg=$('#fig'),g=fg.getContext('2d');let W,H;const fs=()=>{W=fg.width=fg.clientWidth*D;H=fg.height=fg.clientHeight*D};fs();
 const SC={'':['130,215,232'],listen:['200,248,255'],think:['150,190,255'],speak:['150,245,230']};
 let lv=0;const DUST=Array.from({length:150},()=>({x:Math.random(),y:Math.random(),s:Math.random()*1.4+.4,v:Math.random()*.6+.3}));
 const SCM={'':['90,200,255'],listen:['190,240,255'],think:['150,170,255'],speak:['110,235,255']};
@@ -306,7 +398,8 @@ function drawMale(t,c,a){const u=Math.min(W,H*.9)*.5,cx=W/2,cy=H*.52,X=x=>cx+x*u
  g.globalCompositeOperation='lighter';g.beginPath();g.ellipse(X(tl*.4),Y(hy),.2*u,.26*u,tl,.2,1.9);g.strokeStyle=`rgba(${c},.5)`;g.lineWidth=1.4*D;g.stroke()}
 function fig(t){requestAnimationFrame(fig);if(document.hidden)return;
  const s=window.OS||'',cs=S.gender==='male'?SCM:SC,[c1]=cs[s]||cs[''],a=RM?.3:1,sc=Math.min(W/514,H/652),iw=514*sc,ih=652*sc,fx=(W-iw)/2+.6*iw,fy=(H-ih)/2+.345*ih;
- const tg=s==='speak'?.5+.5*Math.abs(Math.sin(t/140)*Math.cos(t/310)):s==='listen'?.35:s==='think'?.25:0;lv+=(tg-lv)*.12;
+ let amp=null;if(ANL&&s==='speak'){ANL.getByteTimeDomainData(ABUF);let q=0;for(let i=0;i<ABUF.length;i++){const v=(ABUF[i]-128)/128;q+=v*v}amp=Math.min(1,Math.sqrt(q/ABUF.length)*5)}
+  const tg=s==='speak'?(amp!==null?.12+amp*.88:.5+.5*Math.abs(Math.sin(t/140)*Math.cos(t/310))):s==='listen'?.35:s==='think'?.25:0;lv+=(tg-lv)*(amp!==null?.35:.12);PT.style.filter='brightness('+(1.15+lv*.35).toFixed(3)+') contrast(1.05)';
  g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';
  const pulse=.06+.04*Math.sin(t/1400)*a+lv*.4,r=S.gender==='male'?.001:ih*(.12+lv*.04);
  let h=g.createRadialGradient(fx,fy,0,fx,fy,r);h.addColorStop(0,`rgba(${c1},${pulse})`);h.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=h;g.fillRect(0,0,W,H);
@@ -333,19 +426,28 @@ function authMode(m){amode=m;document.querySelectorAll('.atab').forEach(x=>x.set
  $('#au-go').textContent=m==='signup'?'অ্যাকাউন্ট খুলুন':'লগইন';$('#au-err').textContent='';$('#au-pass').autocomplete=m==='signup'?'new-password':'current-password'}
 document.querySelectorAll('.atab').forEach(b=>b.onclick=()=>authMode(b.dataset.m));
 $('#authf').onsubmit=async e=>{e.preventDefault();$('#au-err').textContent='';$('#au-go').disabled=true;
- try{ME=await api('auth/'+amode,{username:$('#au-user').value.trim(),password:$('#au-pass').value,invite:$('#au-code').value});$('#au-pass').value='';$('#au-code').value='';boot()}
- catch(er){$('#au-err').textContent=er.message}finally{$('#au-go').disabled=false}};
+ try{ME=await api('auth/'+amode,{username:$('#au-user').value.trim(),password:$('#au-pass').value,invite:$('#au-code').value,code:$('#au-totp').value.trim()});$('#au-pass').value='';$('#au-code').value='';$('#au-totp').value='';$('#au-totp-l').hidden=true;boot()}
+ catch(er){$('#au-err').textContent=er.message;if(/অথেনটিকেটর|২-ধাপ কোড/.test(er.message)){$('#au-totp-l').hidden=false;$('#au-totp').focus()}}finally{$('#au-go').disabled=false}};
 async function init(){try{CFG=await api('config')}catch(e){CFG={}}
  const sg=document.querySelector('.atab[data-m=signup]');if(sg)sg.hidden=CFG.signup_open===false;
  try{ME=await api('me')}catch(e){ME=null}if(!ME){authMode('login');showAuth();return}boot()}
-async function boot(){authEl.hidden=true;$('#acc-user').textContent=ME.username;$('#automem').checked=!!ME.auto_memory;
+async function boot(){authEl.hidden=true;tfaShow();$('#pv-llm').textContent=CFG.llm_host||'আপনার সেট করা AI সার্ভার';$('#acc-user').textContent=ME.username;$('#automem').checked=!!ME.auto_memory;
  if(!CFG.realtime)S.rt=false;$('#rt').disabled=!CFG.realtime;$('#rt').checked=!!S.rt;$('#rt').title=CFG.realtime?'':'সার্ভারে REALTIME_API_KEY নেই';save();
  if(S.mem&&S.mem.length&&!S.migrated){try{await api('memories/import',{items:S.mem});S.mem=[];S.migrated=1;save()}catch(e){}}
- await Promise.all([loadMem().catch(()=>{}),loadKb().catch(()=>{}),loadConv()]);brief(false)}
+ await Promise.all([loadMem().catch(()=>{}),loadKb().catch(()=>{}),loadConv()]);brief(false);greetMaybe()}
+async function greetMaybe(){if(S.greet===false||!ME)return;try{const d=await api('greet',{conversation_id:S.cid[S.gender]||null,persona:S.persona,lang:S.lang,gender:S.gender,name:G.name});if(d.skip)return;
+  S.cid[S.gender]=d.conversation_id;save();bubble({role:'assistant',content:d.reply});LASTAI=d.reply;if(live&&!busy){busy=true;say(d.reply)}else PGREET=d.reply}catch(e){}}
 $('#logout').onclick=async()=>{try{await api('auth/logout',{})}catch(e){}stopLive(true);MEM=[];mem();$('#log').textContent='';$('#kbl').textContent='';S.bf=null;save();authMode('login');showAuth()};
 $('#expb').onclick=async()=>{try{const d=await api('export');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='ranuuu-data.json';a.click()}catch(e){add('err',e.message)}};
 $('#delacc').onclick=async()=>{if(!confirm('আপনার সব স্মৃতি, কথোপকথন ও নথি স্থায়ীভাবে মুছে যাবে। নিশ্চিত?'))return;const pw=prompt('নিশ্চিত করতে পাসওয়ার্ড দিন');if(!pw)return;
  try{await api('account/delete',{password:pw});S.cid={};S.bf=null;save();location.reload()}catch(e){alert(e.message)}};
+/* দুই-ধাপ যাচাই */
+function tfaShow(){const on=!!(ME&&ME.totp);$('#tfa-st').textContent=on?'চালু':'বন্ধ';$('#tfa-btn').textContent=on?'বন্ধ করুন':'চালু করুন';$('#tfa-box').hidden=true}
+let TFAS='';
+$('#tfa-btn').onclick=async()=>{if(ME&&ME.totp){const pw=prompt('বন্ধ করতে পাসওয়ার্ড দিন');if(!pw)return;const code=prompt('অথেনটিকেটর অ্যাপের ৬ অঙ্কের কোড');if(!code)return;
+    try{await api('2fa/disable',{password:pw,code});ME.totp=false;tfaShow()}catch(e){alert(e.message)}return}
+  try{const d=await api('2fa/setup',{});TFAS=d.secret;$('#tfa-sec').textContent=d.secret;$('#tfa-uri').href=d.uri;$('#tfa-err').textContent='';$('#tfa-code').value='';$('#tfa-pw').value='';$('#tfa-box').hidden=false}catch(e){alert(e.message)}};
+$('#tfa-ok').onclick=async()=>{try{await api('2fa/enable',{secret:TFAS,code:$('#tfa-code').value.trim(),password:$('#tfa-pw').value});ME.totp=true;TFAS='';tfaShow()}catch(e){$('#tfa-err').textContent=e.message}};
 /* কথোপকথন ইতিহাস */
 function tab(t){document.querySelectorAll('.tab[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('#log').hidden=t!=='chat';$('#hist').hidden=t!=='hist';if(t==='hist')loadHist()}
 document.querySelectorAll('.tab[data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));
@@ -374,7 +476,7 @@ $('#kbr').onsubmit=async e=>{e.preventDefault();const text=$('#kbx').value.trim(
 /* ব্রাউজার ভয়েসে ইন্টারাপ্ট: AI বলার সময় ব্যবহারকারী কথা বললে থেমে যায়। নিজের কণ্ঠের প্রতিধ্বনি আলাদা করতে বলা বাক্যের সাথে শব্দ মেলানো হয়। */
 const wordsOf=x=>x.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean);
 function bargeStart(){if(!S.barge||!SR||BR||RT)return;try{const r=new SR();BR=r;r.lang=S.lang;r.interimResults=true;r.continuous=true;
- r.onresult=e=>{if(!SAYH)return;let tx='';for(const x of e.results)tx+=x[0].transcript+' ';const w=wordsOf(tx);if(w.length<2)return;
+ r.onresult=e=>{if(!SAYH)return;let tx='';for(const x of e.results)tx+=x[0].transcript+' ';const w=wordsOf(tx);if(w.length<2&&!STOPRX.test(w[0]||''))return;
   const sp=new Set(wordsOf(SAYH.text)),hit=w.filter(x=>sp.has(x)).length;if(hit/w.length>.6)return;
   PRE=tx.trim();const h=SAYH;SAYH=null;bargeStop();h.stop()};
  r.onerror=()=>{};r.onend=()=>{if(BR===r){BR=null;if(SAYH)setTimeout(bargeStart,300)}};r.start()}catch(e){BR=null}}

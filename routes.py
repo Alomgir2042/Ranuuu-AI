@@ -56,6 +56,10 @@ route("POST", "/kb/search", S.kb_search)
 route("DELETE", "/kb/{id:int}", S.kb_delete)
 route("POST", "/realtime/session", S.rt_session)
 route("POST", "/tts", S.tts)
+route("POST", "/greet", S.greet)
+route("POST", "/2fa/setup", S.totp_setup)
+route("POST", "/2fa/enable", S.totp_enable)
+route("POST", "/2fa/disable", S.totp_disable)
 
 def client_ip(headers, peer):
     if config.TRUST_PROXY:
@@ -101,4 +105,26 @@ async def dispatch(method, path, query, headers, cookies, raw, peer):
         return e.status, {"detail": e.detail}, None
     except Exception:
         log.exception("unhandled error on %s %s", method, path)
+        return 500, {"detail": "সার্ভারে ত্রুটি হয়েছে, আবার চেষ্টা করুন"}, None
+
+
+async def dispatch_stream(path, headers, cookies, raw, peer):
+    """শুধু /api/chat/stream। (status, payload, async-generator|None)।  একই রেট-লিমিট, CSRF ও লগইন-যাচাই।"""
+    ip = client_ip(headers, peer)
+    try:
+        if db.hit("ip:" + ip, 60) > config.RATE_IP_PER_MIN:
+            return 429, {"detail": "অনেক দ্রুত অনুরোধ, এক মিনিট অপেক্ষা করুন"}, None
+        if headers.get("x-rn") != "1": return 403, {"detail": "অনুরোধ অবৈধ (CSRF)"}, None
+        try: body = json.loads(raw.decode("utf-8")) if raw else {}
+        except Exception: return 400, {"detail": "অনুরোধের ডেটা ঠিক নয়"}, None
+        if not isinstance(body, dict): return 400, {"detail": "অনুরোধের ডেটা ঠিক নয়"}, None
+        ctx = Ctx("POST", "/chat/stream", {}, headers, cookies, ip, body)
+        if ctx.token: ctx.user = db.session_user(security.token_hash(ctx.token))
+        if not ctx.user: return 401, {"detail": "আগে লগইন করুন"}, None
+        st = await S._prepare(ctx)
+        return 200, None, S.chat_stream_body(st)
+    except ApiError as e:
+        return e.status, {"detail": e.detail}, None
+    except Exception:
+        log.exception("unhandled error on stream")
         return 500, {"detail": "সার্ভারে ত্রুটি হয়েছে, আবার চেষ্টা করুন"}, None

@@ -2,7 +2,7 @@
 চালান:  uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*" """
 import json, os
 from fastapi import FastAPI, Request
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 import routes
 
@@ -24,6 +24,22 @@ async def security_headers(request: Request, call_next):
 @app.get("/healthz")
 async def healthz():
     return {"ok": True}
+
+@app.post("/api/chat/stream")
+async def chat_stream(request: Request):
+    raw = await request.body()
+    if len(raw) > MAX_BODY:
+        return Response(json.dumps({"detail": "অনুরোধ অনেক বড়"}), status_code=413, media_type="application/json")
+    headers = {k.lower(): v for k, v in request.headers.items()}
+    status, payload, agen = await routes.dispatch_stream("/api/chat/stream", headers, dict(request.cookies), raw,
+                                                         request.client.host if request.client else "?")
+    if agen is None:
+        return Response(json.dumps(payload, ensure_ascii=False), status_code=status, media_type="application/json",
+                        headers={"Cache-Control": "no-store"})
+    async def lines():
+        async for item in agen:
+            yield (json.dumps(item, ensure_ascii=False) + "\n").encode()
+    return StreamingResponse(lines(), media_type="application/x-ndjson", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 async def api(rest: str, request: Request):

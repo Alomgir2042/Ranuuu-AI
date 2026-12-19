@@ -66,6 +66,12 @@ def conn():
                 try:
                     c.execute("PRAGMA journal_mode=WAL")
                     c.executescript(SCHEMA)
+                    for stmt in ("ALTER TABLE users ADD COLUMN totp_secret TEXT NOT NULL DEFAULT ''",
+                                 "ALTER TABLE users ADD COLUMN totp_last INTEGER NOT NULL DEFAULT 0",
+                                 "ALTER TABLE convs ADD COLUMN summary TEXT NOT NULL DEFAULT ''",
+                                 "ALTER TABLE convs ADD COLUMN sum_upto INTEGER NOT NULL DEFAULT 0"):
+                        try: c.execute(stmt)
+                        except sqlite3.OperationalError: pass          # কলাম আগেই আছে
                     c.commit()
                 finally:
                     c.close()
@@ -110,6 +116,14 @@ def count_users():
 def set_auto_memory(uid, on):
     with conn() as c:
         c.execute("UPDATE users SET auto_memory=? WHERE id=?", (1 if on else 0, uid))
+
+def set_totp(uid, secret):
+    with conn() as c:
+        c.execute("UPDATE users SET totp_secret=?, totp_last=0 WHERE id=?", (secret, uid))
+
+def set_totp_last(uid, step):
+    with conn() as c:
+        c.execute("UPDATE users SET totp_last=? WHERE id=?", (step, uid))
 
 def create_session(uid, token_hash, days):
     with conn() as c:
@@ -219,6 +233,34 @@ def last_msgs(uid, cid, n):
 def count_user_msgs(uid, cid):
     with conn() as c:
         return c.execute("SELECT COUNT(*) FROM msgs WHERE conv_id=? AND user_id=? AND role='user'", (cid, uid)).fetchone()[0]
+
+def last_user_ts(uid, before_id=None):
+    """ব্যবহারকারীর আগের বার্তার সময় (সব কথোপকথন মিলিয়ে); before_id দিলে সেটার আগেরটা।"""
+    with conn() as c:
+        if before_id:
+            r = c.execute("SELECT ts FROM msgs WHERE user_id=? AND role='user' AND id<? ORDER BY id DESC LIMIT 1", (uid, before_id)).fetchone()
+        else:
+            r = c.execute("SELECT ts FROM msgs WHERE user_id=? AND role='user' ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
+        return r["ts"] if r else None
+
+def count_msgs(uid, cid):
+    with conn() as c:
+        return c.execute("SELECT COUNT(*) FROM msgs WHERE conv_id=? AND user_id=?", (cid, uid)).fetchone()[0]
+
+def msgs_range(uid, cid, offset, limit):
+    with conn() as c:
+        return [dict(r) for r in c.execute("SELECT role,content FROM msgs WHERE conv_id=? AND user_id=? ORDER BY id LIMIT ? OFFSET ?",
+                                            (cid, uid, limit, offset))]
+
+def set_summary(uid, cid, summary, upto):
+    with conn() as c:
+        c.execute("UPDATE convs SET summary=?, sum_upto=? WHERE id=? AND user_id=?", (summary, upto, cid, uid))
+
+def recent_summaries(uid, exclude_cid, n=2):
+    with conn() as c:
+        return [dict(r) for r in c.execute(
+            "SELECT title,summary,updated FROM convs WHERE user_id=? AND id<>? AND summary<>'' ORDER BY updated DESC LIMIT ?",
+            (uid, exclude_cid or "", n))]
 
 # ---------------- জ্ঞানভান্ডার ----------------
 def count_docs(uid):

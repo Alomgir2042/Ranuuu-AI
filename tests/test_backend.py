@@ -291,8 +291,6 @@ class TestRealtime(Base):
         s = body["session"]; self.assertEqual(s["audio"]["output"]["voice"], "cedar"); self.assertTrue(s["audio"]["input"]["turn_detection"]["interrupt_response"])
         self.assertIn("আমি আলম", s["instructions"]); self.assertIn("ছোট উত্তর দাও", s["instructions"]); self.assertEqual(s["tools"][0]["name"], "search_knowledge")
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
 
 class TestManage(Base):
     def test_reset_password(self):
@@ -345,3 +343,87 @@ class TestTTS(Base):
         finally:
             sys.modules.pop("edge_tts", None)
         self.assertEqual(Client("7.7.7.7").post("/tts", {"text": "হাই"})[0], 401)
+
+
+class TestTOTP(Base):
+    def test_rfc6238_vector(self):
+        sec = base64.b32encode(b"12345678901234567890").decode()
+        self.assertEqual(security._totp_at(sec, 59 // 30), "287082")            # RFC 6238 পরীক্ষার মান (শেষ ৬ অঙ্ক)
+        self.assertEqual(security.totp_verify(sec, "287082", 0, now=59), 1)
+        self.assertIsNone(security.totp_verify(sec, "287082", 1, now=59))         # একই কোড দ্বিতীয়বার নয়
+        self.assertIsNone(security.totp_verify(sec, "000000", 0, now=59))
+    def test_login_flow(self):
+        c = self.user("tot1"); sec = c.post("/2fa/setup")[1]["secret"]
+        self.assertEqual(c.post("/2fa/enable", {"secret": sec, "password": "bad", "code": "000000"})[0], 403)
+        self.assertEqual(c.post("/2fa/enable", {"secret": sec, "password": "pass12345", "code": "000000"})[0], 400)
+        code = security._totp_at(sec, int(time.time() // 30))
+        self.assertEqual(c.post("/2fa/enable", {"secret": sec, "password": "pass12345", "code": code})[0], 200)
+        self.assertTrue(c.get("/me")[1]["totp"])
+        c2 = Client("3.3.3.3")
+        st, r = c2.post("/auth/login", {"username": "tot1", "password": "pass12345"})
+        self.assertEqual((st, r["detail"]), (401, service.TOTP_NEEDED))
+        self.assertEqual(c2.post("/auth/login", {"username": "tot1", "password": "pass12345", "code": "123456"})[0], 401)
+        db.set_totp_last(db.user_by_name("tot1")["id"], 0)                        # enable-এর কোড আবার চলার কথা নয়, তাই নতুন ধাপ
+        nxt = security._totp_at(sec, int(time.time() // 30) + 1)
+        self.assertEqual(c2.post("/auth/login", {"username": "tot1", "password": "pass12345", "code": nxt})[0], 200)
+        self.assertEqual(c2.post("/2fa/disable", {"password": "pass12345", "code": "000000"})[0], 400)
+
+class TestTimeSummaryGreetStream(Base):
+    def test_time_block_and_prompt(self):
+        c = self.user("tm1")
+        st, r = c.post("/chat", {"text": "হ্যালো", "persona": "প্রিয়", "lang": "bn-BD"})
+        sp = self.sysprompt(r["reply"])
+        self.assertIn("এখন ঢাকায়", sp); self.assertIn("প্রথম কথা", sp)
+        self.assertIn("জান", sp)                                                   # "প্রিয়" ব্যক্তিত্ব
+        self.assertIn("বাংলা অক্ষরে", sp)
+        st, r2 = c.post("/chat", {"text": "আবার", "conversation_id": r["conversation_id"], "persona": "প্রিয়"})
+        self.assertNotIn("প্রথম কথা", self.sysprompt(r2["reply"]))
+        self.assertEqual(r2["sources"], [])                                         # সার্চ ডিফল্টে বন্ধ
+    def test_summary_and_cross_conversation(self):
+        c = self.user("sm1"); cid = None
+        uid = db.user_by_name("sm1")["id"]
+        for i in range(14):
+            st, r = c.post("/chat", {"text": "বার্তা %d" % i, "conversation_id": cid}); cid = r["conversation_id"]
+        conv = db.get_conv(uid, cid)
+        self.assertTrue(conv["summary"]); self.assertGreater(conv["sum_upto"], 0)
+        # নতুন কথোপকথনে আগেরটার সারাংশ ঢোকে
+        st, r = c.post("/chat", {"text": "নতুন আলাপ"})
+        self.assertIn("আগের কিছু আলাপের সারাংশ", self.sysprompt(r["reply"]))
+    def test_greet(self):
+        c = self.user("gr1")
+        st, r = c.post("/greet", {"persona": "প্রিয়", "lang": "bn-BD", "gender": "female"})
+        self.assertEqual(st, 200); self.assertTrue(r["reply"]); self.assertTrue(r["conversation_id"])
+        msgs = db.conv_messages(db.user_by_name("gr1")["id"], r["conversation_id"])
+        self.assertEqual([m["role"] for m in msgs], ["assistant"])
+        st, r2 = c.post("/greet", {"conversation_id": r["conversation_id"]})
+        self.assertTrue(r2.get("skip"))                                             # ২ ঘণ্টার মধ্যে আবার শুভেচ্ছা নয়
+        fakellm.STATE["fail"] = 99; fakellm.STATE["fail_status"] = 401                # LLM ব্যর্থ হলেও ঘরে-বানানো শুভেচ্ছা
+        st, r3 = Client("5.5.5.5").post("/auth/signup", {"username": "gr2", "password": "pass12345"}), None
+        c2 = Client("5.5.5.5"); c2.post("/auth/login", {"username": "gr2", "password": "pass12345"})
+        st, r3 = c2.post("/greet", {"persona": "প্রিয়"}); self.assertEqual(st, 200); self.assertTrue(r3["reply"])
+    def test_stream(self):
+        c = self.user("st1")
+        async def run(body, cookies=None):
+            h = {"x-rn": "1"}
+            stt, payload, agen = await routes.dispatch_stream("/api/chat/stream", h, dict(c.cookies), json.dumps(body).encode(), "9.9.9.9")
+            if agen is None: return stt, payload, []
+            return stt, None, [x async for x in agen]
+        st, _, items = asyncio.run(run({"text": "হ্যালো স্ট্রিম", "persona": "প্রিয়"}))
+        self.assertEqual(st, 200)
+        deltas = "".join(i["d"] for i in items if "d" in i); last = items[-1]
+        self.assertTrue(last.get("done")); self.assertGreater(len([i for i in items if "d" in i]), 1)   # একাধিক টুকরো
+        self.assertIn("USER::হ্যালো স্ট্রিম", deltas)
+        msgs = db.conv_messages(db.user_by_name("st1")["id"], last["conversation_id"])
+        self.assertEqual([m["role"] for m in msgs], ["user", "assistant"]); self.assertEqual(msgs[1]["content"], deltas)
+        # ত্রুটি: কিছুই সংরক্ষিত থাকে না
+        fakellm.STATE["fail"] = 99; fakellm.STATE["fail_status"] = 401
+        st, _, items = asyncio.run(run({"text": "ব্যর্থ"}))
+        self.assertTrue(items and "error" in items[0])
+        fakellm.STATE["fail"] = 0
+        self.assertEqual(len(db.list_convs(db.user_by_name("st1")["id"])), 1)
+        # CSRF ও লগইন
+        stt, p, _ = asyncio.run(routes.dispatch_stream("/api/chat/stream", {}, dict(c.cookies), b"{}", "9.9.9.9")); self.assertEqual(stt, 403)
+        stt, p, _ = asyncio.run(routes.dispatch_stream("/api/chat/stream", {"x-rn": "1"}, {}, b"{}", "9.9.9.9")); self.assertEqual(stt, 401)
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

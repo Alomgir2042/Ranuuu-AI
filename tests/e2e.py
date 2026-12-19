@@ -27,7 +27,7 @@ def check(name, cond):
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={"width": 1400, "height": 800})
-    ctx.add_init_script("if(!localStorage.rn)localStorage.rn=JSON.stringify({manualOff:true,mem:['পুরোনো স্মৃতি ১','পুরোনো স্মৃতি ২']})")
+    ctx.add_init_script("if(!localStorage.rn)localStorage.rn=JSON.stringify({manualOff:true,greet:false,mem:['পুরোনো স্মৃতি ১','পুরোনো স্মৃতি ২']})")
     pg = ctx.new_page()
     errs, csp = [], []
     pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -83,6 +83,21 @@ with sync_playwright() as p:
     pg.fill("#ci", "মহাকাশে প্রথম মানুষ কে?"); pg.press("#ci", "Enter"); waitfor(pg, "document.querySelectorAll('.m.ai').length>=3")
     check("অপ্রাসঙ্গিক প্রশ্নে কোনো ব্যাজ নেই", "জ্ঞানভান্ডার ·" not in pg.locator(".m.ai").last.inner_text())
     pg.screenshot(path=OUT + "/e2e_main.png")
+    # তাৎক্ষণিক কমান্ড (মডেল ছাড়াই), বাক্য ভাঙা, নতুন প্যানেল
+    ev = lambda js: pg.evaluate(js)
+    check("সময় কমান্ড মডেল ছাড়াই", "এখন" in ev("instant('এখন কটা বাজে?').text"))
+    check("তারিখ কমান্ড", "আজ" in ev("instant('আজকের তারিখ কত').text"))
+    check("থামো কমান্ড চুপ করায়", ev("instant('থামো').silent") is True and ev("instant('stop').silent") is True)
+    check("টাইমার কমান্ড", "ডাকব" in ev("(()=>{const r=instant('৫ মিনিটের টাইমার দাও');TMR.forEach(clearTimeout);return r.text})()"))
+    check("সাধারণ বাক্য মডেলে যায়", ev("instant('আজ আবহাওয়া কেমন')") is None and ev("instant('থামো না, আরেকটু বলো')") is None)
+    check("স্ক্রিন কমান্ড বাটন দেখায়", "🖥" in ev("instant('আমার স্ক্রিনে কী আছে').text"))
+    segs = ev("(()=>{const o=Object.create(Speaker.prototype);o.buf='';o.n=0;o.out=[];o.add=s=>o.out.push(s.trim());o.q=[];o.push('আমি ভালো আছি। তুমি কেমন আছো? আজ কী করলে');o.end=()=>{o.cut(true)};o.cut(true);return o.out})()")
+    check("কণ্ঠের জন্য বাক্য ভাঙে", len(segs) == 3 and segs[0].endswith("।"))
+    check("গোপনীয়তা প্যানেল আছে", pg.locator("#priv .pv").count() >= 6 and "…" not in pg.inner_text("#pv-llm"))
+    check("স্ক্রিন বাটন ও গতির ঘর আছে", pg.locator("#scr").count() == 1 and pg.locator("#s4").count() == 1)
+    pg.click(".node[data-k=ctl]"); check("২-ধাপ বাটন (বন্ধ অবস্থায়)", pg.inner_text("#tfa-st") == "বন্ধ")
+    pg.click("#tfa-btn"); pg.wait_for_selector("#tfa-sec"); check("২-ধাপের গোপন কী দেখায়", len(pg.inner_text("#tfa-sec")) >= 16)
+    pg.click(".node[data-k=ctl]")
     # রিয়েলটাইমের সেটিং ও টোকেন-পথ (আসল OpenAI-তে সংযোগ হয় না, শুধু সার্ভার-টোকেন পরীক্ষা)
     tok = pg.evaluate("api('realtime/session',{gender:'female',lang:'bn-BD'})"); check("রিয়েলটাইম টোকেন আসে, আসল কী নয়", tok["key"] == "ek_test_123" and "sk-test" not in json.dumps(tok))
     check("রিয়েলটাইম চেকবক্স চালু (সার্ভারে কী আছে)", not pg.is_disabled("#rt") if pg.locator("#rt").count() else False) if False else None

@@ -2,12 +2,13 @@
   python manage.py users
   python manage.py reset-password <ইউজারনেম>
   python manage.py delete-user <ইউজারনেম>
+  python manage.py disable-2fa <ইউজারনেম>   (দুই-ধাপ যাচাইয়ের ডিভাইস হারালে)
 Render-এ: সার্ভিসের Shell ট্যাব থেকে চালান (DATA_DIR একই থাকতে হবে)।"""
 import getpass, sys
 import db, security
 
 def main(argv):
-    if not argv or argv[0] not in ("users", "reset-password", "delete-user"):
+    if not argv or argv[0] not in ("users", "reset-password", "delete-user", "disable-2fa"):
         print(__doc__); return 1
     if argv[0] == "users":
         with db.conn() as c:
@@ -17,6 +18,8 @@ def main(argv):
     if len(argv) < 2: print("ইউজারনেম দিন"); return 1
     u = db.user_by_name(argv[1])
     if not u: print("এই ইউজারনেম পাওয়া যায়নি"); return 1
+    if argv[0] == "disable-2fa":
+        db.set_totp(u["id"], ""); print("দুই-ধাপ যাচাই বন্ধ করা হয়েছে।"); return 0
     if argv[0] == "reset-password":
         pw = getpass.getpass("নতুন পাসওয়ার্ড: ")
         p = security.password_problem(pw)

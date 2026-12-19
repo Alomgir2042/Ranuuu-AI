@@ -1,2 +1,2 @@
-{"name":"Ranuuu AI","short_name":"Ranuuu","start_url":"/","display":"standalone","background_color":"#1b1230","theme_color":"#1b1230",
+{"id":"/","name":"Ranuuu AI","short_name":"Ranuuu","description":"আপনার ব্যক্তিগত বাংলা ভয়েস AI সঙ্গী","lang":"bn","dir":"ltr","start_url":"/","scope":"/","display":"standalone","orientation":"any","background_color":"#070a14","theme_color":"#070a14","categories":["productivity","lifestyle"],
 "icons":[{"src":"/i192.png","sizes":"192x192","type":"image/png"},{"src":"/i512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

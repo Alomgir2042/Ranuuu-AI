@@ -36,3 +36,26 @@ def password_problem(p):
 
 def check_invite(given, expected):
     return hmac.compare_digest((given or "").encode(), expected.encode())
+
+
+# ---------- দুই-ধাপ যাচাই (TOTP, RFC 6238; Google/Microsoft Authenticator-এ চলে) ----------
+import struct, time as _time
+
+def new_totp_secret():
+    return base64.b32encode(os.urandom(20)).decode().rstrip("=")
+
+def _totp_at(secret, step):
+    key = base64.b32decode(secret + "=" * (-len(secret) % 8), casefold=True)
+    h = hmac.new(key, struct.pack(">Q", step), "sha1").digest()
+    o = h[-1] & 15
+    return "%06d" % ((struct.unpack(">I", h[o:o + 4])[0] & 0x7fffffff) % 1000000)
+
+def totp_verify(secret, code, last_step=0, now=None):
+    """সঠিক হলে সেই ধাপের নম্বর ফেরত দেয় (একই কোড দ্বিতীয়বার চলবে না), নইলে None।"""
+    code = "".join(ch for ch in str(code or "") if ch.isdigit())
+    if len(code) != 6 or not secret: return None
+    cur = int((now if now is not None else _time.time()) // 30)
+    for st in (cur, cur - 1, cur + 1):
+        if st > last_step and hmac.compare_digest(_totp_at(secret, st), code):
+            return st
+    return None

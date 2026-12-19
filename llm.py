@@ -151,6 +151,46 @@ def chat(msgs, model=None):
         if alt == first: raise
         return _chat(msgs, alt)
 
+def _open_stream(msgs, model, timeout):
+    data = json.dumps({"model": model, "messages": msgs, "stream": True}).encode()
+    h = {"Content-Type": "application/json", "Authorization": "Bearer " + config.KEY, "User-Agent": "ranuuu-ai/" + config.VERSION}
+    try:
+        return urllib.request.urlopen(urllib.request.Request(base_url() + "/chat/completions", data=data, headers=h, method="POST"), timeout=timeout)
+    except urllib.error.HTTPError as e:
+        body = ""
+        try: body = e.read().decode("utf-8", "replace")[:500]
+        except Exception: pass
+        log.warning("AI সেবার (stream) উত্তর %s: %s", e.code, body[:300])
+        raise LLMError(e.code, body)
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise LLMError(0, str(e))
+
+def stream_chat(msgs, model=None, timeout=60):
+    """উত্তরের টুকরো (delta) একে একে দেয়। ব্লকিং জেনারেটর; থ্রেড থেকে চালাতে হয়।"""
+    first = model_for(model)
+    try:
+        r = _open_stream(msgs, first, timeout)
+    except LLMError as e:
+        bad_model = e.status == 404 or (e.status == 400 and "model" in (e.detail or "").lower())
+        if model or not bad_model: raise
+        _auto["model"] = None
+        alt = _discover()
+        if alt == first: raise
+        r = _open_stream(msgs, alt, timeout)
+    got = False
+    with r:
+        for raw in r:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith("data:"): continue
+            p = line[5:].strip()
+            if p == "[DONE]": break
+            try: d = json.loads(p)["choices"][0]["delta"].get("content")
+            except Exception: continue
+            if d:
+                got = True
+                yield d
+    if not got: raise LLMError(502, "empty")
+
 def embed(texts):
     """টেক্সটের তালিকা -> ভেক্টরের তালিকা। EMBED_MODEL সেট না থাকলে ডাকা হয় না।"""
     j = post_json((config.EMBED_BASE or base_url()) + "/embeddings", {"Authorization": "Bearer " + config.EMBED_KEY},
